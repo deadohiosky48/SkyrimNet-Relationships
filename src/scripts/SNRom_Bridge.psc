@@ -644,7 +644,7 @@ Function BeginSpark(Actor akActor, String asReason)
     ; everything between them is at most sparkMinDaysEnrolled old (TimeKnown;
     ; only once DB_WINDOWS_TRUSTED). Unproven or long-known history sparks as before.
     String known = TimeKnown(akActor, "a spark begun in conversation")
-    Float minDays = SkyrimNetApi.GetConfigFloat(CFG(), "sparkMinDaysEnrolled", 2.0)
+    Float minDays = SkyrimNetApi.GetConfigFloat(CFG(), "sparkMinDaysEnrolled", 0.25)
     Bool proven = known == "TODAY_OR_YESTERDAY" || known == "DAYS" || known == "WEEKS"
     If known == "NO_RECORD" || (proven && _knownDays <= minDays)
         Diag(LOG_INFO(), "BeginSpark for " + akActor.GetDisplayName() + " held to an ordinary enrollment: " + \
@@ -11112,6 +11112,14 @@ Event OnTalkAssessed(String asResponse, Int aiSuccess)
 
     TakeAddress(who, asked, SNRom_Decorators.FieldValue(asResponse, "ADDRESS:"))
 
+    ; THE SPARK FOLLOWS THE CONVERSATION THAT EARNED IT (2.6.1). Before this the
+    ; spark judge only ever came round on its six-hour turn, or at 1999 when the
+    ; hold forced it, so flirting with someone was answered hours later or at
+    ; the top of Confidant. This asks for a read now; the spark judge decides.
+    If SNRom_Decorators.Upper(SNRom_Decorators.Trim(SNRom_Decorators.FieldValue(asResponse, "ROMANTIC:"))) == "YES"
+        WantSpark(who, "the conversation just judged showed romantic interest")
+    EndIf
+
     String weightWord = SNRom_Decorators.FieldValue(asResponse, "WEIGHT:")
     Int points = SNRom_Decorators.WeightToPoints(weightWord)
     ; THE DIRECTION WORD IN THE WEIGHT FIELD (2026-10-09). Small models merge
@@ -11865,13 +11873,18 @@ Function AssessNextSpark()
     Int i = 0
     Actor pick = None
     Float bestWait = -1.0
+    ; Someone a conversation flagged (WantSpark) goes ahead of the overdue, so
+    ; the read lands while what earned it is still in the recent record.
+    Bool pickWanted = False
     While i < n
         Actor a = _observers[i]
         If a != None && SparkCandidate(a, now, cooldown)
+            Bool wanted = StorageUtil.GetIntValue(a, "SNRom_SparkWanted", 0) == 1
             Float last = StorageUtil.GetFloatValue(a, "SNRom_LastSparkCheck", 0.0)
-            If (now - last) > bestWait
-                bestWait = now - last
-                pick     = a
+            If (wanted && !pickWanted) || (wanted == pickWanted && (now - last) > bestWait)
+                bestWait   = now - last
+                pick       = a
+                pickWanted = wanted
             EndIf
         EndIf
         i += 1
@@ -11881,8 +11894,13 @@ Function AssessNextSpark()
         Return
     EndIf
     StorageUtil.SetFloatValue(pick, "SNRom_LastSparkCheck", now)
-    Diag(LOG_DEBUG(), "Spark queue: picked " + pick.GetDisplayName() + \
-        " after " + (bestWait * 24.0) + " game hours waiting")
+    StorageUtil.UnsetIntValue(pick, "SNRom_SparkWanted")
+    If pickWanted
+        Diag(LOG_INFO(), "Spark queue: picked " + pick.GetDisplayName() + " now - a conversation showed romantic interest.")
+    Else
+        Diag(LOG_DEBUG(), "Spark queue: picked " + pick.GetDisplayName() + \
+            " after " + (bestWait * 24.0) + " game hours waiting")
+    EndIf
     AssessSpark(pick)
 EndFunction
 
@@ -11919,6 +11937,12 @@ Bool Function SparkCandidate(Actor akActor, Float afNow, Float afCooldown)
     ; the wait - a spouse should not serve a probation period. Deliberately NOT
     ; keyed off points or tier: a seeded bond depth says they have history, not
     ; that she is in love with him.
+    ;
+    ; 2.6.1: A SPARK IS INTEREST BEGINNING, NOT FALLING. The default wait is six
+    ; game hours (was two days), and someone a conversation flagged as showing
+    ; romantic interest (SNRom_SparkWanted) skips it: the judge is then looking
+    ; at a moment the talk judge just saw, not at a whole history on arrival.
+    Bool wanted = StorageUtil.GetIntValue(akActor, "SNRom_SparkWanted", 0) == 1
     If StorageUtil.GetIntValue(akActor, "SNRom_SeedRomantic", 0) != 1
         Float enrolled = StorageUtil.GetFloatValue(akActor, "SNRom_EnrolledAt", 0.0)
         If enrolled <= 0.0
@@ -11927,9 +11951,9 @@ Bool Function SparkCandidate(Actor akActor, Float afNow, Float afCooldown)
             ; deliberate: it is idempotent, happens once per actor, and the
             ; alternative is an NPC who can never become eligible at all.
             StorageUtil.SetFloatValue(akActor, "SNRom_EnrolledAt", afNow)
-            Return False
+            enrolled = afNow
         EndIf
-        If (afNow - enrolled) < SkyrimNetApi.GetConfigFloat(CFG(), "sparkMinDaysEnrolled", 2.0)
+        If !wanted && (afNow - enrolled) < SkyrimNetApi.GetConfigFloat(CFG(), "sparkMinDaysEnrolled", 0.25)
             Return False
         EndIf
     EndIf
@@ -11943,7 +11967,32 @@ Bool Function SparkCandidate(Actor akActor, Float afNow, Float afCooldown)
     If !SNRom_Decorators.RomanceOk(akActor)
         Return False
     EndIf
-    Return (afNow - StorageUtil.GetFloatValue(akActor, "SNRom_LastSparkCheck", 0.0)) >= afCooldown
+    ; A flagged read waits an hour since the last, not the full cooldown, so a
+    ; long flirtatious evening is read about hourly rather than every verdict.
+    Float need = afCooldown
+    If wanted && need > (1.0 / 24.0)
+        need = 1.0 / 24.0
+    EndIf
+    Return (afNow - StorageUtil.GetFloatValue(akActor, "SNRom_LastSparkCheck", 0.0)) >= need
+EndFunction
+
+Function WantSpark(Actor akActor, String asWhy)
+    { Ask for a spark read soon, out of the queue's turn. Sets a flag rather
+      than calling the assessor, so a busy slot or someone out of sight loses
+      nothing: the tick serves the flag first once they can be read. Cleared
+      when the read is sent. A prior NO does not stop this - new evidence is
+      exactly what a NO was waiting for. }
+    If akActor == None || !_ready
+        Return
+    EndIf
+    If SNRom_Decorators.IsSparked(akActor) || TierOf(akActor) < 0
+        Return
+    EndIf
+    If StorageUtil.GetIntValue(akActor, "SNRom_SparkWanted", 0) != 1
+        StorageUtil.SetIntValue(akActor, "SNRom_SparkWanted", 1)
+        Diag(LOG_INFO(), "Spark read wanted for " + akActor.GetDisplayName() + " - " + asWhy + ".")
+    EndIf
+    AssessNextSpark()
 EndFunction
 
 Function AssessSpark(Actor akActor)
@@ -12050,8 +12099,8 @@ Function RequestSparkNow(Actor akActor)
     { Ask the spark assessor about someone OUT OF TURN, bypassing the tenure and
       cooldown gates that the tick applies.
 
-      WHY THE TICK IS NOT ENOUGH. SparkEligible makes an actor wait
-      sparkMinDaysEnrolled (2.0) unless SNRom_SeedRomantic is set, and that flag
+      WHY THE TICK IS NOT ENOUGH. SparkCandidate makes an actor wait
+      sparkMinDaysEnrolled (2.0 then, 0.25 from 2.6.1) unless SNRom_SeedRomantic is set, and that flag
       is only written for a romance the game RECORDS - a MARAS marriage or
       vanilla rank 4. Laila had neither: a fresh enrollment, a seed read of
       DEVOTED from a diary describing physical intimacy, and 1999 points inside

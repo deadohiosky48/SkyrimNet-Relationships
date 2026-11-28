@@ -184,8 +184,8 @@ schema:
     - name: "Days Together Before Romance Can Begin"
       path: "sparkMinDaysEnrolled"
       type: "float"
-      description: "Game days someone must have been enrolled before romance can be judged to have begun at all. Exists because the very first judgment sees their entire history at once and almost always says yes, which turns romance into something that happens on arrival rather than something that grows. Someone the game already records as your spouse or lover skips this wait. Default: 2."
-      defaultValue: 2.0
+      description: "Game days someone must have been enrolled before the background check asks whether romantic interest has begun. A short wait, so the first look judges what has passed between you rather than their whole history on arrival. A conversation that shows romantic interest asks straight away without waiting, and someone the game already records as your spouse or lover skips the wait too. Default: 0.25 (six game hours)."
+      defaultValue: 0.25
       category: "Spark"
 
     # ── Seeding ──────────────────────────────────────────────────────────────

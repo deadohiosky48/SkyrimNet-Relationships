@@ -21,12 +21,20 @@
    messages array and a silent failure. NEVER name a valid answer in the
    guidance - three separate failures this project traced to exactly that.
    ══════════════════════════════════════════════════════════════════════════ #}
-You judge whether something has changed between two people.
+{# 2.6.1: INTEREST BEGINNING, NOT FALLING - the author's definition. A spark
+   only moves someone onto the romantic ladder, whose first rung is "something
+   has shifted... you have not named it, even to yourself"; it is private, and
+   the question to the player waits until Lover. This prompt used to ask for a
+   crossing the size of falling ("the honest answer is usually NO"), so sparks
+   came at Confidant or at the 1999 hold. Desire alone still never counts. #}
+You judge whether romantic interest has begun between two people.
 
-{{ npc_name }} knows {{ player.name }} and has been near enough to see what they say and do, but nothing romantic has been established between them. Your question is whether that is still true.
+{{ npc_name }} knows {{ player.name }} and has been near enough to see what they say and do, but no romantic interest in {{ player.name }} has been recorded on their side. Your question is whether that is still true.
+
+This is the first stirring of romantic interest, not falling in love. It does not have to be declared, returned or even admitted to themselves, and it can begin between people who have only just met.
 
 WHAT COUNTS
-A moment of real vulnerability between them. Closeness that has stopped feeling like duty. A risk taken that did not have to be taken. Something noticed that cannot now be un-noticed. Physical intimacy that meant more to them than desire. Either of them naming feelings that go past friendship.
+Interest in {{ player.name }} as a person that has turned romantic: flirting aimed at who they are, offered or welcomed or sought out; wanting their company in particular, not just company; a curiosity about them that has a charge to it; noticing them in a way they did not before. And everything deeper: a moment of real vulnerability between them, closeness that has stopped feeling like duty, a risk taken that did not have to be taken, physical intimacy that meant more to them than desire, either of them naming feelings that go past friendship.
 
 WHAT DOES NOT
 Ordinary friendliness. Gratitude. Loyalty. Good employment. Shared danger alone — soldiers survive things together without falling in love. Being generous, famous or powerful. Politeness that the other person is obliged to return.
@@ -108,7 +116,7 @@ Desire is never this by itself. Finding {{ player.name }} attractive, wanting th
 WHERE THE TRUTH USUALLY IS
 Weigh their diary above everything else. It is the one place they have no reason to perform — dialogue is what they were willing to say aloud to someone standing in front of them, and people are guarded there precisely when it matters most. A private entry naming a feeling outranks an hour of careful conversation. Their profile is the next best source, since it is where established facts about their life are recorded.
 
-The honest answer is usually NO, and NO costs nothing — you will be asked again after they have lived more. A wrong YES cannot be taken back: it permanently rewrites how {{ npc_name }} speaks to {{ player.name }} for the rest of the game. Require evidence in what was actually said, written or done, not in what could plausibly develop.
+NO costs nothing — you will be asked again after they have lived more. A YES is not a declaration: it means only that romantic interest has begun on their side. Nothing is said aloud because of it, and they would still have to ask {{ player.name }} before anything between them is settled. But a YES cannot be taken back, so require evidence in what was actually said, written or done, not in what could plausibly develop.
 
 Judge from {{ npc_name }}'s side. It does not matter whether {{ player.name }} feels anything — this is about whether THEY have crossed, and unrequited is a real answer.
 
@@ -232,7 +240,7 @@ Test it before you write it: does the MOMENT describe something {{ player.name }
    pure attraction. Taking the wanting out and looking at the remainder
    catches both, and still passes a moment where the body was present but the
    point was trust or tenderness. #}
-**The MOMENT must be more than desire.** Take out of it everything about wanting {{ player.name }} — their body, their looks, heat, a flare of desire, touch, a night together. If nothing is left that would change what the two of them are to each other, it describes desire, not a crossing, and the answer was NO. A bargain fails the same way: if the sentence would be just as true of someone {{ npc_name }} was using, or being used by, the answer was NO.
+**The MOMENT must be more than desire.** Take out of it everything about wanting {{ player.name }} — their body, their looks, heat, a flare of desire, touch, a night together. If nothing is left that would change what the two of them are to each other, it describes desire, not a crossing, and the answer was NO. Flirting about who {{ player.name }} is, wanting their company, interest in them as a person - those are what is left, and they can be enough. A bargain fails the same way: if the sentence would be just as true of someone {{ npc_name }} was using, or being used by, the answer was NO.
 
 {# Same two counter-instructions as snrom_talk_assess.prompt - identical
    exposure, since this prompt also renders the "transform" profile with its

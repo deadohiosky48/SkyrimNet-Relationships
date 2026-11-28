@@ -113,10 +113,13 @@ there.
 This is the part that most distinguishes the mod, and there are two locks on it.
 
 **Nothing becomes romantic on its own.** Spending a year together does not make
-someone fall in love with you. A background assessor watches for a moment where
-something between you actually crossed, and until it finds one, a person stays
-platonic no matter how deep the bond runs. Someone can climb the whole ladder as
-a friend and remain one. That is a real ending, not a failure state.
+someone fall in love with you. An assessor watches for the moment romantic
+interest begins on their side - flirting aimed at who you are, wanting your
+company in particular, something said or written that goes past friendship -
+and until it finds one, a person stays platonic no matter how deep the bond
+runs. It can begin early, even with someone you have only just met, and a
+conversation that shows it is judged right away. Someone can climb the whole
+ladder as a friend and remain one. That is a real ending, not a failure state.
 
 **And crossing takes both of you.** A spark is only their half of it. When
 someone reaches the point of wanting more, they raise it themselves, in their
@@ -148,8 +151,8 @@ climbs to the top of the ladder freely.
 **Wanting someone is not falling for them.** Desire never counts as a crossing:
 not attraction, not a night together, however often. Intimacy itself follows each
 person's disposition. A casual one can be your bedmate as a friend, with no
-romance involved. A romantic one needs to have begun falling for you, though
-nothing has to be declared yet. A guarded one waits for the deepest bond there
+romance involved. A romantic one needs their romantic interest in you to have
+begun, though nothing has to be declared yet. A guarded one waits for the deepest bond there
 is. A recorded engagement or marriage counts as having fallen. And being free to
 is not the same as wanting to: whether they want you tonight is its own question
 each time, and yes one evening promises nothing about the next.
@@ -352,6 +355,19 @@ Installing by hand: copy `00 Core` and one of `10 Plugin as ESL` or
 `11 Plugin as ESP` over your `Data` folder.
 
 Settings appear in SkyrimNet's plugin panel under **SkyrimNet Relationships**.
+
+## Upgrading from 2.6.0
+
+Install over 2.6.0 with Replace. Romantic interest is now judged as beginning,
+not as falling, and can spark early. One default changed: **Days Together
+Before Romance Can Begin** is now 0.25 (six game hours), but a `settings.yaml`
+you already have keeps the old 2. To take the new default, change this line in
+`SKSE\Plugins\SkyrimNet\config\plugins\SkyrimNet Relationships\settings.yaml`
+while the game is closed, or set it in the settings page:
+
+```yaml
+sparkMinDaysEnrolled: 0.25
+```
 
 ## Upgrading from 2.5
 
