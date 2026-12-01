@@ -1,0 +1,30 @@
+{% if render_mode == "full" or render_mode == "thoughts" or render_mode == "target" %}
+{# render_mode guard MUST be within the first 5 lines (see 0330). #}
+{# ══════════════════════════════════════════════════════════════════════════ #}
+{# Relationships - who sells the rings (the author, 2026-12-01)              #}
+{#                                                                            #}
+{# Our rings are stocked at every merchant who sells jewellery, so who sells  #}
+{# them is this player's load order: vanilla's four, Frostmoon's trader, and  #}
+{# whoever their mods add. get_ring_vendors is native (RingCatalog.cpp,       #}
+{# found once a game loads). Told, like the wedding planners, to everyone who #}
+{# can marry a couple and to the player's betrothed; and a jeweller knows     #}
+{# what they sell.                                                            #}
+{# ══════════════════════════════════════════════════════════════════════════ #}
+{% if not is_player(actorUUID) %}
+{% if is_plugin_loaded("SNRom_Integration.esl") or is_plugin_loaded("SNRom_Integration.esp") %}
+{% set rv = get_ring_vendors(actorUUID) %}
+{% if rv and length(default(rv.vendors, [])) > 0 %}
+{% set rv_self = default(rv.self, 0) == 1 %}
+{% set rv_told = get_faction_rank(actorUUID, "SNRom_Officiant") >= 0 or get_faction_rank(actorUUID, "SNRom_Marriage") == 1 %}
+{% if rv_self or rv_told %}
+
+## Rings
+
+{% if rv_self %}Among your wares are rings for those who mean to marry: engagement rings, and wedding bands both slim and wide, each in gold, silver or ebony.
+{% endif %}
+Engagement rings and wedding bands are sold by {% for v in rv.vendors %}{{ v.name }}{% if v.place != "" %} ({{ v.place }}){% endif %}{% if not loop.is_last %}, {% endif %}{% endfor %}.
+{% endif %}
+{% endif %}
+{% endif %}
+{% endif %}
+{% endif %}

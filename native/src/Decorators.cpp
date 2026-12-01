@@ -8,6 +8,7 @@
 #include "Marriage.h"
 #include "Model.h"
 #include "Officiant.h"
+#include "RingCatalog.h"
 #include "WeddingPlan.h"
 
 #include <atomic>
@@ -486,6 +487,17 @@ namespace SNRom::Decorators {
         return out.dump(-1, ' ', false, json::error_handler_t::replace);
     }
 
+    // Who sells our rings in this load order, and whether this person
+    // is one of them. Read by character_bio/0333_relationships_rings.
+    std::string RingVendorsJson(RE::Actor* a_actor) {
+        json vendors = json::array();
+        for (const auto& v : RingCatalog::Vendors()) {
+            vendors.push_back({ { "name", v.name }, { "place", v.place } });
+        }
+        json out{ { "self", RingCatalog::IsVendor(a_actor) ? 1 : 0 }, { "vendors", vendors } };
+        return out.dump(-1, ' ', false, json::error_handler_t::replace);
+    }
+
     bool Register() {
         const auto mod = GetModuleHandleW(L"SkyrimNet.dll");
         const auto version = mod ? reinterpret_cast<VersionFn>(GetProcAddress(mod, "PublicGetVersion")) : nullptr;
@@ -527,6 +539,9 @@ namespace SNRom::Decorators {
             { "get_wedding_planner",
               reg("get_wedding_planner", "Relationships: what a wedding planner knows of the player's weddings, as JSON",
                   [](RE::Actor* a_actor) { return PlannerJson(a_actor); }) },
+            { "get_ring_vendors",
+              reg("get_ring_vendors", "Relationships: who sells engagement rings and wedding bands, and whether this person does, as JSON",
+                  [](RE::Actor* a_actor) { return RingVendorsJson(a_actor); }) },
             { "get_wedding_turn",
               reg("get_wedding_turn", "Relationships: this person's part in the wedding under way, and whose turn it is, as JSON",
                   [](RE::Actor* a_actor) { return WeddingTurnJson(a_actor); }) },

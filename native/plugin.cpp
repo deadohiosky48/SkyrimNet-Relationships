@@ -76,6 +76,11 @@ namespace {
             SNRom::Marriage::SyncFactionsSoon();
             SNRom::Officiant::Remark();
             SNRom::Ceremony::Reset();
+            // Who sells the rings: once, from the first game loaded. They are
+            // the load order's, the same in every save.
+            if (SNRom::RingCatalog::Vendors().empty()) {
+                SNRom::RingCatalog::FindVendors();
+            }
             break;
         // THE READ MODEL NEVER OUTLIVES ITS TIMELINE. Cleared before any save
         // loads and when a new game starts, so the dashboard can't show a
@@ -84,6 +89,9 @@ namespace {
         case SKSE::MessagingInterface::kNewGame:
             SNRom::Dashboard::OnGameLoading();
             SNRom::Notices::Clear();
+            if (a_msg->type == SKSE::MessagingInterface::kNewGame && SNRom::RingCatalog::Vendors().empty()) {
+                SNRom::RingCatalog::FindVendors();
+            }
             break;
         default:
             break;

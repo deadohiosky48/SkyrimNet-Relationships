@@ -1,10 +1,13 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace RE {
+    class Actor;
     class TESForm;
+    using FormID = std::uint32_t;
 }
 
 // OUR RINGS, IN ONE PLACE (2.5; the author, 2026-10-20). Four shapes in three
@@ -46,4 +49,23 @@ namespace SNRom::RingCatalog {
     // Raiment in Solitude; a modded jeweler the same way. A merchant's chest
     // takes it at its next restock; in a new game, at once.
     void StockJewelers();
+
+    // WHO SELLS THEM, so people can say (the author, 2026-12-01). The
+    // merchants of the jewelers stocked above, in this player's load order:
+    // vanilla's four and Frostmoon's trader, and whoever their mods add.
+    struct Vendor {
+        std::string name;    // "Madesi"
+        std::string place;   // "Riften"; "Radiant Raiment, Solitude"
+        RE::FormID  npc;     // the base, for IsVendor
+    };
+
+    // After a game loads (main thread): find each stocked merchant's people
+    // and where they live. References are only all there once a game is.
+    void FindVendors();
+
+    // What FindVendors found; empty before it has run.
+    std::vector<Vendor> Vendors();
+
+    // Whether this actor is one of them.
+    bool IsVendor(const RE::Actor* a_actor);
 }
