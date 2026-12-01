@@ -172,9 +172,11 @@ Walked through step by step, with pictures:
 
 **The proposal is a conversation.** Ask in your own words, or be asked. A yes is
 theirs to give, and when it comes you confirm that the two of you are promised.
-Give them a ring if you have one: thirteen jewellers across Skyrim sell
-engagement rings and wedding bands in gold, silver and ebony, and the person
-wearing yours keeps it on.
+Give them a ring if you have one. Engagement rings and wedding bands in gold,
+silver and ebony are sold by Skyrim's jewellers - Radiant Raiment in Solitude,
+Madesi in Riften, Fralia Gray-Mane in Whiterun and Kerah in Markarth, the
+trader at Frostmoon Crag on Solstheim, and any merchant your other mods add who
+sells jewellery. The person wearing yours keeps it on.
 
 **Then marry the way you want.** Any priest, priestess or jarl will marry you,
 there and then if you would rather elope, or on a day you choose. For a proper
