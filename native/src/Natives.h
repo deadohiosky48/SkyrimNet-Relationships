@@ -58,7 +58,9 @@ namespace SNRom::Natives {
     //      character's own mod (2.6)
     //  40  BlockedFactionOf: factions never enrolled; BodyLanguageLoaded,
     //      PlayerBodySignature: Body Language as an attraction source (2.6)
-    inline constexpr std::int32_t kVersion = 41;
+    //  41  KissOStim, CeremonyKissPlaying: the wedding kiss played (2.6)
+    //  42  JoinText: pieces joined natively, the bio-block catalogue (2.6.1)
+    inline constexpr std::int32_t kVersion = 42;
 
     // Registers the natives declared in src/scripts/SNRom_Native.psc.
     void Register(const SKSE::PapyrusInterface* a_papyrus);

@@ -809,6 +809,21 @@ namespace SNRom::Natives {
         bool CeremonyKissPlaying(RE::StaticFunctionTag*) {
             return Ceremony::KissPlaying();
         }
+        // v42: pieces joined into one string, nothing between them (2.6.1).
+        // PapyrusUtil.StringJoin did this for the bio-block catalogue in
+        // 2.6.0, and from that build on every authoring was offered none.
+        std::string JoinText(RE::StaticFunctionTag*, std::vector<std::string> a_parts) {
+            std::size_t size = 0;
+            for (const auto& part : a_parts) {
+                size += part.size();
+            }
+            std::string out;
+            out.reserve(size);
+            for (const auto& part : a_parts) {
+                out += part;
+            }
+            return out;
+        }
         // VERSION 27: one change taken out of a bond's history (History.h).
         bool RemoveChange(RE::StaticFunctionTag*, RE::Actor* a_actor, std::int32_t a_index, std::int32_t a_delta,
                           std::int32_t a_total) {
@@ -1176,6 +1191,7 @@ namespace SNRom::Natives {
             a_vm->RegisterFunction("PlayerBodySignature", kScript, PlayerBodySignature);
             a_vm->RegisterFunction("KissOStim", kScript, KissOStim);
             a_vm->RegisterFunction("CeremonyKissPlaying", kScript, CeremonyKissPlaying);
+            a_vm->RegisterFunction("JoinText", kScript, JoinText, true);
             a_vm->RegisterFunction("IsWeddingPlanner", kScript, IsWeddingPlanner, true);
             a_vm->RegisterFunction("PersonNamed", kScript, PersonNamed);
             a_vm->RegisterFunction("GuestsNamed", kScript, GuestsNamed);

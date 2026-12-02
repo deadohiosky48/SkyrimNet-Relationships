@@ -464,6 +464,11 @@ Bool Function CeremonyKissPlaying() Global Native
 {VERSION 41 (2.6). A wedding is under way and the player is in a scene, or
  lost their controls to one since the kiss was invited.}
 
+String Function JoinText(String[] asParts) Global Native
+{VERSION 42 (2.6.1). The pieces one after another, nothing between them; ""
+ pieces join to nothing. For text too long to grow with += while a save can
+ land in the middle (SAVE_STRING_MAX).}
+
 Bool Function CeremonyPlanned() Global Native
 {The wedding under way is a planned one, not an elopement.}
 
