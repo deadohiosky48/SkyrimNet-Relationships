@@ -145,6 +145,22 @@
     return sexed(s, t("kin.granddaughter", "Your {0}granddaughter", greats), t("kin.grandson", "Your {0}grandson", greats), t("kin.grandchild", "Your {0}grandchild", greats));
   }
 
+  // A partner's own family (2.6.1): "Julienne's mother", "Julienne's
+  // grandmother", "Julienne's brother", "Julienne's niece". depth is the
+  // generation for an elder, and 1 for a sibling, 2 for their child, ...
+  function kinWords(n, depth, ofPartner) {
+    var s = n.sex, g = "", i;
+    if (n.kind === "elder") {
+      if (depth === 1) return sexed(s, t("tree.theirMother", "{0}'s mother", ofPartner), t("tree.theirFather", "{0}'s father", ofPartner), t("tree.theirParent", "{0}'s parent", ofPartner));
+      for (i = 2; i < depth; i++) g += t("kin.great", "great-");
+      return sexed(s, t("tree.theirGrandmother", "{0}'s {1}grandmother", ofPartner, g), t("tree.theirGrandfather", "{0}'s {1}grandfather", ofPartner, g), t("tree.theirGrandparent", "{0}'s {1}grandparent", ofPartner, g));
+    }
+    if (depth === 1) return sexed(s, t("tree.theirSister", "{0}'s sister", ofPartner), t("tree.theirBrother", "{0}'s brother", ofPartner), t("tree.theirSibling", "{0}'s sibling", ofPartner));
+    if (depth === 2) return sexed(s, t("tree.theirNiece", "{0}'s niece", ofPartner), t("tree.theirNephew", "{0}'s nephew", ofPartner), t("tree.theirSiblingsChild", "{0}'s sibling's child", ofPartner));
+    for (i = 3; i < depth; i++) g += t("kin.great", "great-");
+    return sexed(s, t("tree.theirGrandniece", "{0}'s {1}grandniece", ofPartner, g), t("tree.theirGrandnephew", "{0}'s {1}grandnephew", ofPartner, g), t("tree.theirSiblingsGrandchild", "{0}'s sibling's {1}grandchild", ofPartner, g));
+  }
+
   function countWords(n) {
     return n === 0 ? t("tree.noChildren", "No children together") : n === 1 ? t("tree.oneChild", "1 child") : t("tree.children", "{0} children", n);
   }
@@ -198,6 +214,10 @@
         if (p.status !== "alone") everyone.push({ name: p.name, formId: p.formId, branch: i, key: "p" + i, what: statusWords(p) });
         walk(p.children, function (n, d) { everyone.push({ name: n.name, formId: n.formId, branch: i, key: n._key, what: relationWords(n, d, null) }); });
         walk(p.theirs, function (n, d) { everyone.push({ name: n.name, formId: n.formId, branch: i, key: n._key, what: relationWords(n, d, p.name) }); });
+        (p.elders || []).forEach(function (row, g) {
+          row.forEach(function (n) { everyone.push({ name: n.name, formId: n.formId, branch: i, key: n._key, what: kinWords(n, g + 1, p.name) }); });
+        });
+        walk(p.siblings, function (n, d) { everyone.push({ name: n.name, formId: n.formId, branch: i, key: n._key, what: kinWords(n, d, p.name) }); });
       });
     }
     function keys() {
@@ -205,6 +225,8 @@
       data.partners.forEach(function (p) {
         walk(p.children, function (n) { n._key = "n" + (k++); });
         walk(p.theirs, function (n) { n._key = "n" + (k++); });
+        (p.elders || []).forEach(function (row) { row.forEach(function (n) { n._key = "n" + (k++); }); });
+        walk(p.siblings, function (n) { n._key = "n" + (k++); });
       });
     }
 
@@ -314,7 +336,7 @@
     }
 
     // -------------------------------------------------------- a branch
-    function node(n, depth, ofPartner, ids) {
+    function node(n, depth, ofPartner, ids, words) {
       var can = !!(n.formId && enrolled[n.formId]);
       var box = el(can ? "button" : "div", "ft-node k-" + n.kind + (n.dead ? " is-dead" : "") + (can ? " is-open" : ""));
       if (can) box.type = "button";
@@ -322,7 +344,7 @@
       box.appendChild(face(n));
       if (n.formId) ids.push(n.formId);
       box.appendChild(el("span", "ft-name", n.name || t("tree.unnamed", "Unnamed")));
-      box.appendChild(el("span", "ft-what", relationWords(n, depth, ofPartner)));
+      box.appendChild(el("span", "ft-what", (words || relationWords)(n, depth, ofPartner)));
       var bits = [];
       var st = stageWord(n.stage);
       if (st) bits.push(st);
@@ -338,12 +360,12 @@
       }
       return box;
     }
-    function level(list, depth, ofPartner, ids) {
+    function level(list, depth, ofPartner, ids, words) {
       var ul = el("ul", "ft-level");
       list.forEach(function (n) {
         var li = el("li");
-        li.appendChild(node(n, depth, ofPartner, ids));
-        if (n.children && n.children.length) li.appendChild(level(n.children, depth + 1, ofPartner, ids));
+        li.appendChild(node(n, depth, ofPartner, ids, words));
+        if (n.children && n.children.length) li.appendChild(level(n.children, depth + 1, ofPartner, ids, words));
         ul.appendChild(li);
       });
       return ul;
@@ -429,6 +451,35 @@
         inner.appendChild(side);
       }
 
+      // THEIR OWN FAMILY (2.6.1): their parents and grandparents above them,
+      // eldest first, and their brothers and sisters beside them with their
+      // children below - your children's grandparents, aunts, uncles and
+      // cousins, from the game's records.
+      var elders = p.elders || [], sibs = p.siblings || [];
+      if (elders.length || sibs.length) {
+        var fam = el("div", "ft-family ft-theirs ft-kinfolk");
+        fam.appendChild(el("h4", "sub-head", t("tree.familyOf", "{0}'s family", p.name)));
+        for (var g = elders.length - 1; g >= 0; g--) {
+          var row = el("div", "ft-row");
+          elders[g].forEach(function (n) { row.appendChild(node(n, g + 1, p.name, ids, kinWords)); });
+          fam.appendChild(row);
+        }
+        var kinLevel = el("ul", "ft-level" + (elders.length ? "" : " ft-level-top"));
+        var self = el("li");
+        var selfRow = el("div", "ft-couple");
+        selfRow.appendChild(personNode(p, "s-" + p.status, ids));
+        self.appendChild(selfRow);
+        kinLevel.appendChild(self);
+        sibs.forEach(function (n) {
+          var li = el("li");
+          li.appendChild(node(n, 1, p.name, ids, kinWords));
+          if (n.children && n.children.length) li.appendChild(level(n.children, 2, p.name, ids, kinWords));
+          kinLevel.appendChild(li);
+        });
+        fam.appendChild(kinLevel);
+        inner.appendChild(fam);
+      }
+
       sizer.appendChild(inner);
       canvas.appendChild(sizer);
       stage.appendChild(canvas);
@@ -499,7 +550,8 @@
       legend.innerHTML = "";
       var items = branch ?
         [["k-born", t("tree.l.born", "Born to you")], ["k-adopted", t("tree.l.adopted", "Adopted")],
-         ["k-theirs", t("tree.l.theirs", "Their child by another")], ["k-descendant", t("tree.l.descendant", "Later generations")]] :
+         ["k-theirs", t("tree.l.theirs", "Their child by another")], ["k-descendant", t("tree.l.descendant", "Later generations")],
+         ["k-elder", t("tree.l.elder", "Their parents and grandparents")], ["k-sibling", t("tree.l.sibling", "Their brothers and sisters")]] :
         [["s-married", t("tree.l.married", "Spouse")], ["s-engaged", t("tree.l.engaged", "Engaged")],
          ["s-divorced", t("tree.l.former", "Former or late spouse")], ["s-coparent", t("tree.l.coparent", "Other parent")]];
       items.forEach(function (it) {

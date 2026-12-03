@@ -384,6 +384,18 @@
           dead: statuses[i] === "late", children: [], theirs: [] };
         for (var j = 0; j < k; j++) p.children.push(kid(j % 6 === 5 ? "adopted" : "born", 1));
         if (i === 1) p.theirs.push({ formId: 970001, name: "Erith Daighre's-Daughter", sex: "female", stage: 3, kind: "theirs", inWorld: true, dead: false, with: "Ruki", children: [] });
+        // A partner's own family (2.6.1): parents, a grandparent, a brother
+        // with a child, a sister.
+        if (i === 0) {
+          p.elders = [
+            [{ formId: 960001, name: "Michel Lylvieve", sex: "female", stage: 5, kind: "elder", inWorld: true, dead: false, with: "", children: [] },
+             { formId: 960002, name: "Azzada Lylvieve", sex: "male", stage: 5, kind: "elder", inWorld: true, dead: false, with: "", children: [] }],
+            [{ formId: 0, name: "Old Margery", sex: "female", stage: 5, kind: "elder", inWorld: false, dead: true, with: "", children: [] }]];
+          p.siblings = [
+            { formId: 960003, name: "Clinton Lylvieve", sex: "male", stage: 5, kind: "sibling", inWorld: true, dead: false, with: "",
+              children: [{ formId: 960004, name: "Pell", sex: "male", stage: 3, kind: "descendant", inWorld: true, dead: false, with: "Aia", children: [] }] },
+            { formId: 960005, name: "Gisli", sex: "female", stage: 5, kind: "sibling", inWorld: true, dead: false, with: "", children: [] }];
+        }
         if (i === 4) {
           p.theirs.push({ formId: 970002, name: "Hadvar the Elder", sex: "male", stage: 5, kind: "theirs", inWorld: true, dead: false, with: "Ralof",
             children: [{ formId: 970003, name: "Frida", sex: "female", stage: 1, kind: "descendant", inWorld: true, dead: false, with: "Gerdur", children: [] }] });

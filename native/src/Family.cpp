@@ -518,7 +518,24 @@ namespace SNRom::Family {
             bool           dead = false;
             nlohmann::json children = nlohmann::json::array();
             nlohmann::json theirs = nlohmann::json::array();
+            nlohmann::json elders = nlohmann::json::array();     // [[their parents], [grandparents], ...]
+            nlohmann::json siblings = nlohmann::json::array();   // each with their children below
         };
+
+        // Someone from the game's records, drawn in a partner's family.
+        nlohmann::json RecordPerson(RE::FormID a_npc, const char* a_kind, nlohmann::json a_children) {
+            auto* npc = RE::TESForm::LookupByID<RE::TESNPC>(a_npc);
+            auto* body = npc ? npc->GetUniqueActor() : nullptr;
+            return { { "formId", body ? body->GetFormID() : 0 },
+                     { "name", NameOf(a_npc) },
+                     { "sex", SexWord(npc) },
+                     { "stage", Grown(a_npc) ? 5 : 3 },
+                     { "kind", a_kind },
+                     { "inWorld", body != nullptr },
+                     { "dead", body && body->IsDead() },
+                     { "with", "" },
+                     { "children", std::move(a_children) } };
+        }
 
         int GroupOf(const std::string& a_status) {
             return a_status == "married" || a_status == "separated" || a_status == "engaged" ? 0 :
@@ -705,6 +722,72 @@ namespace SNRom::Family {
             }
         }
 
+        // EACH PARTNER'S OWN FAMILY (2.6.1; the author, 2026-12-02): their
+        // parents and theirs, up to great-great-grandparents, and their
+        // brothers and sisters with their children - your children's
+        // grandparents, aunts, uncles and cousins. Siblings first: a record
+        // can point the wrong way (Skyrim.esm lists Clinton Lylvieve,
+        // Julienne's brother, as Azzada's parent), and a brother or sister is
+        // never also drawn as an ancestor.
+        std::size_t elders = 0, sibsDrawn = 0;
+        for (auto& p : partners) {
+            auto* actor = p.formId ? RE::TESForm::LookupByID<RE::Actor>(static_cast<RE::FormID>(p.formId)) : nullptr;
+            auto* base = actor ? actor->GetActorBase() : nullptr;
+            if (!base) {
+                continue;
+            }
+            const auto self = base->GetFormID();
+            std::vector<RE::FormID> sibs;
+            if (const auto ps = g_parentsOf.find(self); ps != g_parentsOf.end()) {
+                for (const auto par : ps->second) {
+                    if (const auto ks = g_childrenOf.find(par); ks != g_childrenOf.end()) {
+                        for (const auto s : ks->second) {
+                            if (s != self && !seen.contains(s) && std::ranges::find(sibs, s) == sibs.end() && !NameOf(s).empty()) {
+                                sibs.push_back(s);
+                            }
+                        }
+                    }
+                }
+            }
+            std::set<RE::FormID>    up{ self };
+            up.insert(sibs.begin(), sibs.end());
+            std::vector<RE::FormID> gen{ self };
+            for (int g = 1; g <= 4 && !gen.empty(); ++g) {
+                std::vector<RE::FormID> next;
+                auto                    row = nlohmann::json::array();
+                for (const auto who : gen) {
+                    const auto ps = g_parentsOf.find(who);
+                    if (ps == g_parentsOf.end()) {
+                        continue;
+                    }
+                    for (const auto x : ps->second) {
+                        if (NameOf(x).empty() || seen.contains(x) || !up.insert(x).second) {
+                            continue;
+                        }
+                        next.push_back(x);
+                        row.push_back(RecordPerson(x, "elder", nlohmann::json::array()));
+                        ++elders;
+                    }
+                }
+                if (!row.empty()) {
+                    p.elders.push_back(std::move(row));
+                }
+                gen = std::move(next);
+            }
+            for (const auto x : up) {
+                if (x != self) {
+                    seen.insert(x);
+                }
+            }
+            for (const auto s : sibs) {
+                p.siblings.push_back(RecordPerson(s, "sibling", Descendants(s, seen, 1)));
+                ++sibsDrawn;
+            }
+        }
+        // TEST LOGGING (wpm110)
+        SKSE::log::info("Family tree: {} of the partners' parents and grandparents, {} of their brothers and sisters",
+                        elders, sibsDrawn);
+
         std::stable_sort(partners.begin(), partners.end(), [](const Partner& a, const Partner& b) {
             const auto ga = GroupOf(a.status);
             const auto gb = GroupOf(b.status);
@@ -727,7 +810,9 @@ namespace SNRom::Family {
                             { "day", p.day },
                             { "dead", p.dead },
                             { "children", std::move(p.children) },
-                            { "theirs", std::move(p.theirs) } });
+                            { "theirs", std::move(p.theirs) },
+                            { "elders", std::move(p.elders) },
+                            { "siblings", std::move(p.siblings) } });
         }
         SKSE::log::info("Family tree: {} branches, {} of the player's children, {} people in all", out.size(),
                         children, seen.size() - (playerBase ? 1 : 0) + kinNames.size());

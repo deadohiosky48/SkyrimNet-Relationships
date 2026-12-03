@@ -525,6 +525,8 @@ button, input, select { font: inherit; color: inherit; }
 .ft-face.ft-mini.k-adopted { border-width: 3px; }
 .ft-face.k-theirs, .ft-swatch.k-theirs { border-color: var(--s-declined); border-style: dashed; }
 .ft-face.k-descendant, .ft-swatch.k-descendant { border-color: var(--s-interested); }
+.ft-face.k-elder, .ft-swatch.k-elder { border-color: var(--platonic); border-style: dotted; }
+.ft-face.k-sibling, .ft-swatch.k-sibling { border-color: var(--s-declined); border-style: dotted; }
 .is-dead .ft-face { filter: grayscale(1); opacity: 0.65; }
 
 .ft-you { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.4rem; }
@@ -573,6 +575,13 @@ button, input, select { font: inherit; color: inherit; }
 .ft-node.k-adopted .ft-face { border-color: var(--platonic); border-style: double; border-width: 4px; }
 .ft-node.k-theirs .ft-face { border-color: var(--s-declined); border-style: dashed; }
 .ft-node.k-descendant .ft-face { border-color: var(--s-interested); }
+.ft-node.k-elder .ft-face { border-color: var(--platonic); border-style: dotted; }
+.ft-node.k-sibling .ft-face { border-color: var(--s-declined); border-style: dotted; }
+/* A partner's own family (2.6.1): their elders a row per generation, eldest on top. */
+.ft-row { display: flex; justify-content: center; gap: 0.5rem; padding-bottom: 0.6rem; }
+.ft-row + .ft-row { border-top: 1px dotted var(--faint); padding-top: 0.6rem; }
+.ft-level.ft-level-top { padding-top: 0; }
+.ft-level.ft-level-top::before { display: none; }
 
 /* The lines: each level hangs from the one above by a stem, and each child
    from the level's bar. */

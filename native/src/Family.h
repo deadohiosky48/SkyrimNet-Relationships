@@ -75,9 +75,11 @@ namespace SNRom::Family {
     //                    "status": "married"|"separated"|"engaged"|"divorced"|
     //                              "late"|"coparent"|"alone",
     //                    "day" (wedding, or first child born; 0 unknown),
-    //                    "dead", "children": [person], "theirs": [person] }] }
+    //                    "dead", "children": [person], "theirs": [person],
+    //                    "elders": [[person]] (their parents, then grandparents,
+    //                    from the game's records), "siblings": [person] }] }
     //   person: { "formId" (0: a record with no body), "name", "sex", "stage",
-    //             "kind": "born"|"adopted"|"theirs"|"descendant", "inWorld",
+    //             "kind": "born"|"adopted"|"theirs"|"descendant"|"elder"|"sibling", "inWorld",
     //             "dead", "with" (their other parent's name, or ""),
     //             "children": [person] }
     // "children" are the player's with that partner (Kinship); "theirs" the
