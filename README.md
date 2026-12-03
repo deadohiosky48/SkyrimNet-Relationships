@@ -373,6 +373,11 @@ while the game is closed, or set it in the settings page:
 sparkMinDaysEnrolled: 0.25
 ```
 
+Under 2.6.0, nobody whose character was written was given SeverActions' bio
+blocks, only this mod's own. To give one of them theirs, point at them and
+press the **Re-Author Hotkey**. That writes their whole character again, keeping
+how they've changed in play, so leave anyone you're happy with as they are.
+
 ## Upgrading from 2.5
 
 Install over 2.5 with Replace and load your save: bonds, histories, marriages
