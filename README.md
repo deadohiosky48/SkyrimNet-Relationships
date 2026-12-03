@@ -236,7 +236,9 @@ shows family: parents, children, adopted or born, and who they had them with.
 The **family tree**, from the top of the dashboard, draws your spouses, former
 and late, the other parents of your children, and the children of all of them,
 a branch at a time; with SkyrimNet Kinship installed, its children are there
-too. Sleep near any of your spouses, not only the first, and you wake with
+too. Beside each partner stands their own family as the game knows it: their
+parents and grandparents, their brothers and sisters, and their children, your
+children's aunts, uncles and cousins. Sleep near any of your spouses, not only the first, and you wake with
 Lover's Comfort. A marriage that ended where the game never saw it can be
 recorded as a divorce from the card.
 
