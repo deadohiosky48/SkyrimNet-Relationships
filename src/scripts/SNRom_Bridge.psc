@@ -4271,8 +4271,7 @@ Function AuthorDisposition(Actor akActor)
     ctx = ""
     Diag(LOG_INFO(), "Disposition authoring requested for " + _pendingName + " variant='" + VariantName() + "' (rc=" + rc + ")")
     If rc != 1
-        _otherKeyArr = None                     ; no answer is coming to read them against
-        _otherRankArr = None
+        _otherCount = 0                         ; no answer is coming to read it against
         Diag(LOG_ERROR(), "SendCustomPromptToLLM failed (rc=" + rc + ") - falling back to archetype")
         ApplyArchetype(_pendingActor)
         _pendingActor = None
@@ -12868,8 +12867,7 @@ Event OnDispositionAuthored(String asResponse, Int aiSuccess)
     ; the response, a failure left it "?" (lifted limits go back on).
     SyncAfterAuthoring(who, _limitPicks)
     ApplyOtherBlocks(who, _otherPicks)
-    _otherKeyArr = None
-    _otherRankArr = None
+    _otherCount = 0
     If _dashText || _dashNatives >= 14
         PushBond(who, 0)
     EndIf
@@ -14250,13 +14248,22 @@ EndFunction
 ; ===========================================================================
 
 ; The catalogue sent with the authoring in flight, entry N at index N-1, and
-; each entry's OtherTabRank. None when nothing is in flight. ARRAYS, NOT "|"
-; LISTS (2.6): they live for the whole model call, so a save made then holds
-; them, and the default library's keys joined came to about 7,900 characters -
-; past SAVE_STRING_MAX, a save that crashes on load. One short key per element
-; is safe at any count.
-String[] _otherKeyArr
-Int[] _otherRankArr
+; each entry's OtherTabRank. ARRAYS, NOT "|" LISTS (2.6): they live for the
+; whole model call, so a save made then holds them, and the default library's
+; keys joined came to about 7,900 characters - past SAVE_STRING_MAX, a save
+; that crashes on load. One short key per element is safe at any count.
+;
+; _otherCount SAYS WHETHER THEY HOLD ONE (2.6.1), never the arrays themselves.
+; 2.6.0 reset them with "= None", which compiles and fails at run time
+; ("Cannot cast from None to String[]"), and after it every array assignment
+; in the same function failed too ("Mismatched types assigning to variable
+; ::temp"): ListBlocks' answer was thrown away, so no authoring from 2.6.0 on
+; was offered a single SeverActions block. Never assign None to an array or
+; test one against None (papyrus-ck-build). Renamed from _otherKeyArr and
+; _otherRankArr so a save carrying the broken ones drops them on load.
+String[] _otherKeyList
+Int[] _otherRankList
+Int _otherCount = 0   ; entries in the catalogue in flight; 0 = none
 String _otherPicks = "?" ; its OTHER_BLOCKS answer, as "|"-joined keys; "?" = none given
 
 Bool Function OtherBlocksOn()
@@ -14334,12 +14341,11 @@ EndFunction
 
 String Function OtherBlocksCatalogue(Actor akActor)
     { The numbered catalogue for authoring, already JSON-safe (lines joined by
-      a literal backslash-n), and _otherKeyArr to read the answer back. "" when
+      a literal backslash-n), and _otherKeyList to read the answer back. "" when
       the feature is off, nothing can be offered, or every tab is the
       player's. Tabs the player holds a block in, or emptied of ours, are left
       out. }
-    _otherKeyArr = None
-    _otherRankArr = None
+    _otherCount = 0
     If akActor == None
         Return ""
     EndIf
@@ -14420,9 +14426,7 @@ String Function OtherBlocksCatalogue(Actor akActor)
     ; += it passed SAVE_STRING_MAX partway through this loop, which calls
     ; JsonEscape per title and so runs long enough for a save to land in it.
     ; Now the whole text exists only from the join to the send.
-    ; JOINED BY OUR DLL, NOT PapyrusUtil.StringJoin (2.6.1). 2.6.0 used
-    ; StringJoin(parts, "") here, and from that build on no authoring was
-    ; offered a single block.
+    ; Joined by our DLL (2.6.1, natives v42), one native call.
     ; One slot per entry, its tab heading in front of the first: the same
     ; size as the arrays above, which play has already proven at this count.
     String[] parts = Utility.CreateStringArray(n + 1)
@@ -14462,8 +14466,9 @@ String Function OtherBlocksCatalogue(Actor akActor)
             " joined to nothing - none offered.")
         Return ""
     EndIf
-    _otherKeyArr = keyArr
-    _otherRankArr = rankArr
+    _otherKeyList = keyArr
+    _otherRankList = rankArr
+    _otherCount = num
     ; TEST LOGGING (wpm109): at INFO until it is seen working again.
     Diag(LOG_INFO(), "Other blocks: offered " + num + " of " + n + " listed to the authoring of " + \
         akActor.GetDisplayName() + " (" + StringUtil.GetLength(text) + " characters).")
@@ -14477,15 +14482,15 @@ String Function ParseOtherPicks(String asResponse)
       unknown numbers dropped. A run of four or more consecutive
       numbers is refused whole: that is the list copied down, not a choice
       (snrom-prompt-lessons). }
-    If !_otherKeyArr || !_otherRankArr
+    If _otherCount <= 0
         Return "?"
     EndIf
     String line = SNRom_Decorators.FieldValue(asResponse, "OTHER_BLOCKS:")
     If line == ""
         Return "?"
     EndIf
-    String[] keys = _otherKeyArr
-    Int[] rk = _otherRankArr
+    String[] keys = _otherKeyList
+    Int[] rk = _otherRankList
     String[] words = StringUtil.Split(line, ",")
     String picks = "|"
     Int got = 0
