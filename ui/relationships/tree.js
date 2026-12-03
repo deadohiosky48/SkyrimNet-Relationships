@@ -152,7 +152,9 @@
     var s = n.sex, g = "", i;
     if (n.kind === "elder") {
       if (depth === 1) return sexed(s, t("tree.theirMother", "{0}'s mother", ofPartner), t("tree.theirFather", "{0}'s father", ofPartner), t("tree.theirParent", "{0}'s parent", ofPartner));
-      for (i = 2; i < depth; i++) g += t("kin.great", "great-");
+      // Its own "great-", not kin.great's: many languages say it differently
+      // going up (Dutch over-, Japanese 曾) than going down (achter-, ひ).
+      for (i = 2; i < depth; i++) g += t("kin.greatUp", "great-");
       return sexed(s, t("tree.theirGrandmother", "{0}'s {1}grandmother", ofPartner, g), t("tree.theirGrandfather", "{0}'s {1}grandfather", ofPartner, g), t("tree.theirGrandparent", "{0}'s {1}grandparent", ofPartner, g));
     }
     if (depth === 1) return sexed(s, t("tree.theirSister", "{0}'s sister", ofPartner), t("tree.theirBrother", "{0}'s brother", ofPartner), t("tree.theirSibling", "{0}'s sibling", ofPartner));
