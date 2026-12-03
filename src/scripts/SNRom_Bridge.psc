@@ -14270,17 +14270,6 @@ Bool Function OtherBlocksOn()
     Return _bioApiVer >= 4 && BioAssignOn() && SkyrimNetApi.GetConfigBool(CFG(), "bioBlocksOthers", True)
 EndFunction
 
-String Function OtherBlocksOffWhy()
-    { TEST LOGGING (wpm109): which part of OtherBlocksOn said no. }
-    If _bioApiVer < 4
-        Return "SeverActions' Bio Blocks API is v" + _bioApiVer + "; choosing its blocks needs v4 (update SeverActions)"
-    ElseIf _bioApi != 1
-        Return "the bio blocks were not set up on this load (see the 'Bio blocks' line when it loaded)"
-    ElseIf !SkyrimNetApi.GetConfigBool(CFG(), "bioBlocksAssign", True)
-        Return "the setting that applies our bio blocks is off"
-    EndIf
-    Return "the setting that chooses other mods' bio blocks is off"
-EndFunction
 
 Int Function OtherTabRank(String asTab) Global
     { Where a tab sits in the author's order, 1 first; 0 not offered. By what
@@ -14346,13 +14335,7 @@ String Function OtherBlocksCatalogue(Actor akActor)
       player's. Tabs the player holds a block in, or emptied of ours, are left
       out. }
     _otherCount = 0
-    If akActor == None
-        Return ""
-    EndIf
-    ; TEST LOGGING (2.6.1 wpm109): why nothing was offered, every time. 2.6.0
-    ; offered none to anyone for days and nothing at INFO said so.
-    If !OtherBlocksOn()
-        Diag(LOG_INFO(), "Other blocks: none offered to " + akActor.GetDisplayName() + " - " + OtherBlocksOffWhy() + ".")
+    If akActor == None || !OtherBlocksOn()
         Return ""
     EndIf
     If _dashNatives < 42
@@ -14390,15 +14373,11 @@ String Function OtherBlocksCatalogue(Actor akActor)
     String[] titles = Utility.CreateStringArray(n)
     String[] keys = Utility.CreateStringArray(n)
     Int[] ranks = Utility.CreateIntArray(n)
-    Int inOurTabs = 0   ; TEST LOGGING (wpm109): listed blocks in a tab we offer
     i = 0
     While i < n
         String[] g = StringUtil.Split(recs[i], "\t")
         If g.Length >= 4
             ranks[i] = OtherTabRank(g[1])
-            If ranks[i] > 0
-                inOurTabs += 1
-            EndIf
             tabs[i] = g[1]
             titles[i] = g[2]
             keys[i] = g[3]
@@ -14454,9 +14433,6 @@ String Function OtherBlocksCatalogue(Actor akActor)
         rank += 1
     EndWhile
     If num == 0
-        ; TEST LOGGING (wpm109)
-        Diag(LOG_INFO(), "Other blocks: none offered to " + akActor.GetDisplayName() + " - SeverActions listed " + n + \
-            " keyed block(s), " + inOurTabs + " in tabs we offer, and none is left once the player's own tabs are taken out.")
         Return ""
     EndIf
     ; Unused slots are "" and join to nothing.
@@ -14469,9 +14445,6 @@ String Function OtherBlocksCatalogue(Actor akActor)
     _otherKeyList = keyArr
     _otherRankList = rankArr
     _otherCount = num
-    ; TEST LOGGING (wpm109): at INFO until it is seen working again.
-    Diag(LOG_INFO(), "Other blocks: offered " + num + " of " + n + " listed to the authoring of " + \
-        akActor.GetDisplayName() + " (" + StringUtil.GetLength(text) + " characters).")
     Return text
 EndFunction
 
@@ -14565,9 +14538,6 @@ Function ApplyOtherBlocks(Actor akActor, String asPicks)
     EndWhile
     If names != ""
         Diag(LOG_INFO(), "Other blocks for " + akActor.GetDisplayName() + ":" + names)
-    ElseIf asPicks != "?"
-        ; TEST LOGGING (wpm109): an answer that chose nothing, or nothing that applied.
-        Diag(LOG_INFO(), "Other blocks for " + akActor.GetDisplayName() + ": none applied (chose '" + asPicks + "').")
     EndIf
 EndFunction
 

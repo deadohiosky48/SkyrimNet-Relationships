@@ -809,9 +809,11 @@ namespace SNRom::Natives {
         bool CeremonyKissPlaying(RE::StaticFunctionTag*) {
             return Ceremony::KissPlaying();
         }
-        // v42: pieces joined into one string, nothing between them (2.6.1).
-        // PapyrusUtil.StringJoin did this for the bio-block catalogue in
-        // 2.6.0, and from that build on every authoring was offered none.
+        // v42: pieces joined into one string, nothing between them (2.6.1),
+        // for the bio-block catalogue. It replaced PapyrusUtil.StringJoin while
+        // 2.6.0's empty catalogue was being chased; that turned out to be an
+        // array assigned None (SNRom_Bridge _otherCount), not the join, but
+        // one native call with no separator to get wrong is kept.
         std::string JoinText(RE::StaticFunctionTag*, std::vector<std::string> a_parts) {
             std::size_t size = 0;
             for (const auto& part : a_parts) {

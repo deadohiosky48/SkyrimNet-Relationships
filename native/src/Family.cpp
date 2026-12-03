@@ -729,7 +729,6 @@ namespace SNRom::Family {
         // can point the wrong way (Skyrim.esm lists Clinton Lylvieve,
         // Julienne's brother, as Azzada's parent), and a brother or sister is
         // never also drawn as an ancestor.
-        std::size_t elders = 0, sibsDrawn = 0;
         for (auto& p : partners) {
             auto* actor = p.formId ? RE::TESForm::LookupByID<RE::Actor>(static_cast<RE::FormID>(p.formId)) : nullptr;
             auto* base = actor ? actor->GetActorBase() : nullptr;
@@ -766,7 +765,6 @@ namespace SNRom::Family {
                         }
                         next.push_back(x);
                         row.push_back(RecordPerson(x, "elder", nlohmann::json::array()));
-                        ++elders;
                     }
                 }
                 if (!row.empty()) {
@@ -781,12 +779,8 @@ namespace SNRom::Family {
             }
             for (const auto s : sibs) {
                 p.siblings.push_back(RecordPerson(s, "sibling", Descendants(s, seen, 1)));
-                ++sibsDrawn;
             }
         }
-        // TEST LOGGING (wpm110)
-        SKSE::log::info("Family tree: {} of the partners' parents and grandparents, {} of their brothers and sisters",
-                        elders, sibsDrawn);
 
         std::stable_sort(partners.begin(), partners.end(), [](const Partner& a, const Partner& b) {
             const auto ga = GroupOf(a.status);
