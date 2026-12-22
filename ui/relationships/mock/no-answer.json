@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "generatedAt": 214.37,
   "roster": {
     "status": "no answer",
@@ -27,8 +27,8 @@
   },
   "settings": {
     "developer": false,
-    "scale": "auto",
-    "textSize": "normal"
+    "theme": "hearth",
+    "scale": 1
   },
   "crosshairTarget": null,
   "bonds": [

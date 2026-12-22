@@ -1,0 +1,68 @@
+# 2.7, DV1-DV3: separation and divorce (docs: STANDALONE_PLAN_2.7.md, the
+# fourth feature). NOTHING IS AUTOMATIC (the author, 2026-12-03): separating
+# and wanting a divorce are declared, by either spouse, to the other; either
+# consents or refuses; either petitions a jarl or a priest (DivorcePetition).
+# Eligibility from SNRom_Marriage's rank (2 married, 6 separated), as the
+# other marriage actions; the real rules are in SNRom_Bridge, and the player
+# confirms their own half in a box.
+
+# The officiant's action: SNRom_Officiant (every priest, priestess and jarl;
+# Officiant.h). Their ruling is not theirs to improvise here: the judge call
+# (snrom_divorce_judge) weighs it as them, and they then say it.
+
+customCategory: marriage
+name: DivorcePetition
+description: |
+  {{ player.name }} has asked you, as one who can grant a divorce, to end their marriage, and you hear the petition and rule on it now.
+
+  USE when {{ player.name }} has asked you for a divorce in so many words, now or a moment ago, and you take it up, whether believing, doubting or grieving. Choosing this hears it; the ruling is yours to give a moment later.
+  NEVER when what you just said wants an account from them first - "what did they do?", "tell me what happened", "tell me plainly", "say the whole of it" - even if you also said you will hear it: the ruling would come before their answer. Choose None; it is heard once they have answered. Only saying the spouse's name in surprise ("Bryling?") wants no answer.
+
+questEditorId: SNRom_Quest
+scriptName: SNRom_Bridge
+executionFunctionName: HearDivorcePetition
+
+parameterMapping:
+  - type: speaker
+    name: akJudge
+    description: you, the one hearing the petition
+  - type: dynamic
+    name: asGrievance
+    description: "what {{ player.name }} holds against the marriage, as you heard it, in one sentence"
+    optional: true
+    default: ""
+  - type: dynamic
+    name: asSpouse
+    description: "the name of the one they want to divorce"
+    optional: true
+    default: ""
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: "get_faction_rank"
+        arguments: ["currentActor", "SNRom_Officiant"]
+        comparisonOperator: ">="
+        expectedValue: 0
+      - decoratorName: "get_faction_rank"
+        arguments: ["currentActor", "SNRom_Ceremony"]
+        comparisonOperator: "<"
+        expectedValue: 1
+    logicalOperator: "AND"
+    required: true
+
+  # 2.7, E1: what the record allows now (native/src/May.h). ANDed with the
+  # faction rule above, which stays. It answers the word "yes" or "no": a
+  # true/false answer never equals any expectedValue (wpm117, Laila).
+  - conditions:
+      - decoratorName: "snrom_may"
+        arguments: ["currentActor", "DivorcePetition"]
+        comparisonOperator: "=="
+        expectedValue: "yes"
+    logicalOperator: "AND"
+    required: true
+
+eventString: "{{ actor.name }} hears {{ player.name }}'s petition for a divorce."
+isShortLived: false
+
+enabled: true
+defaultPriority: 1

@@ -102,7 +102,7 @@ namespace SNRom::Model {
 
     // 3 added settings.scale and settings.textSize. 4 (2.2): signed depth
     // (points to -2000, tier -3 to 5), depth.estranged, ladder.below/floor.
-    inline constexpr int kSchemaVersion = 4;
+    inline constexpr int kSchemaVersion = 5;
 
     // Where tiers 0-5 begin (snapshot.schema.json, ladder).
     inline constexpr std::array<int, 6> kThresholds{ 0, 500, 1000, 1500, 2000, 2500 };
@@ -196,6 +196,7 @@ namespace SNRom::Model {
     struct Derived {
         std::string  name;
         bool         following = false;
+        const char*  followingBy = "";  // Display::FollowingBy's word (2.7)
         bool         nearby = false;
         std::int32_t commitment = 0;
         std::int32_t applicability = 0;

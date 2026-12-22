@@ -1,0 +1,208 @@
+[ system ]
+{# ══════════════════════════════════════════════════════════════════════════
+   A PETITION FOR DIVORCE, RULED (2.7, DV2; docs: STANDALONE_PLAN_2.7.md).
+
+   The player, or their spouse, has asked a jarl or a priest to end the
+   marriage. This call rules on it as that judge would: GRANTED, REFUSED or
+   DELAYED. What the author decided it weighs (2026-12-03, D1):
+   - consent: both wanting it is granted with little friction;
+   - each spouse's standing in Skyrim: a hero who is thane of many holds is
+     granted with little question, a nobody may be refused when the other
+     spouse does not consent;
+   - the petitioner's grievances;
+   - the judge's own ties: one related to the spouse may refuse.
+
+   SENT FROM SNRom_Bridge.AskDivorceJudge. The facts are the DLL's
+   (Divorce::Of, Divorce::Standing): the player's standing is quests
+   completed, never a score; the spouse's is in their own profile. The
+   answer's words are read by Papyrus; REASON is said aloud by the judge.
+
+   WHO ASKS IS A NUMBER, petitioner_side (1 the player, 2 the spouse). As a
+   word it came as "Player": Papyrus keeps one spelling of a word for the whole
+   game, whichever it met first, and the test for "player" failed. The whole
+   PETITION section went missing, so the ruling never saw Elisif say "I will
+   grant the decree", and refused what she had granted (wpm126, 2026-12-21).
+
+   A RULING ALREADY SPOKEN STANDS. 8100 asks the judge not to rule before this
+   call does; when they do all the same, this writes down what they said.
+
+   THE JUDGE'S OWN DECISION, NOT A COURT'S (the author, 2026-12-21: "There's a
+   reason I went to Elisif instead of a random priest"). Elisif is the player's
+   wife and the head of the family, trusts them, and has much to lose if the
+   accusation came out; the ruling had only the word "Beloved", last in a list,
+   and refused for want of proof. So: who the asker is to the judge comes
+   first, then what the judge knows and believes, what is at stake for them,
+   their nature; the custom (consent, standing) decides where those do not.
+   AND ONLY WHAT THE JUDGE KNOWS: words between the couple reach a judge who
+   was there (get_recent_events filters by who was present). A spouse who
+   petitions tells their own side, so theirs is the couple's own record.
+
+   THE PLAYER'S OWN BELOVED SPOUSE AS JUDGE (own_spouse; the author,
+   2026-12-21: "Most of the time her reaction would be defensible. But not in
+   the case of my player and Jarl Elisif"). With all of the above in front of
+   it the model still put Elisif's ruling off for want of proof, 6 of 6 when
+   replayed. NARROW ON PURPOSE: only when the player asks, the judge is married
+   to them (not separated), at Beloved, and no kin of the other spouse. For
+   every other judge this prompt is what it was. The rule alone moved it to
+   about half; the line beside the answer form is what settles it (16 of 16),
+   and she still refuses a petition over boredom, or one she knows is a lie.
+
+   No example ruling anywhere in here: in this project an illustration is
+   copied back as the answer (snrom-prompt-lessons).
+   ══════════════════════════════════════════════════════════════════════════ #}
+{% set judge_uuid = formid_to_uuid(judge_formid) %}
+{% set spouse_uuid = formid_to_uuid(spouse_formid) %}
+{% set m = facts.matter %}
+{% set st = facts.standing %}
+{% if petitioner_side == 2 %}{% set asker = spouse_name %}{% set other = player.name %}{% else %}{% set asker = player.name %}{% set other = spouse_name %}{% endif %}
+{% set jr = {"enrolled": false} %}
+{% if judge_uuid and judge_uuid != 0 %}{% set jr = get_romance(judge_uuid) %}{% endif %}
+{% set jstate = "" %}
+{% if default(jr.enrolled, false) and existsIn(jr, "marriage") %}{% set jstate = default(jr.marriage.state, "") %}{% endif %}
+{% set own_spouse = 0 %}
+{% if petitioner_side == 1 and jstate == "married" %}{% if jr.level >= 5 and default(facts.judgeKin, "") == "" %}{% set own_spouse = 1 %}{% endif %}{% endif %}
+You decide one petition for divorce, as {{ judge_name }} would decide it. {{ asker }} has come to {{ judge_name }}, who has the power to end a marriage, and asked them to end the marriage of {{ player.name }} and {{ spouse_name }}. The decision is {{ judge_name }}'s own. They make it as the person they are, with their loves, loyalties, fears and interests as much as their office, and knowing only what they know. It is not a court's finding, and nobody has to prove anything unless {{ judge_name }} would ask it of them.
+
+FIRST, WHAT {{ judge_name }} HAS ALREADY SAID. A jarl's or a priest's word, once given, stands. If THE PETITION below shows {{ judge_name }} answering this petition plainly - that they grant it, or that they refuse it - then that is the ruling, and you write it down as they gave it, with the reason they gave, whatever the points below would say. Sympathy, trust, agreeing to hear it or promising to think on it is not yet a ruling; then you weigh it.
+
+Otherwise, decide from inside {{ judge_name }}'s own life, in this order:
+
+1. WHAT {{ asker }} IS TO THEM, and what {{ other }} is. A husband or wife, a lover, kin, a trusted friend, an ally, a rival, a stranger: people take a request to one judge rather than another for a reason. Someone who loves and trusts {{ asker }} starts from wanting to give what is asked, and refusing it costs something between the two of them; a stranger is owed only the custom. What {{ other }} is to {{ judge_name }} pulls too, as strongly as that tie is strong.
+2. WHAT THEY KNOW AND BELIEVE. Only what they were told, saw or heard, as shown below. Where nothing they know settles whether a grievance is true, whether they believe it is a matter of how far they trust the one who tells it.
+3. WHAT IS AT STAKE FOR THEM. What would follow for {{ judge_name }} if they grant it, if they refuse it, and if the matter became known: for their family and children, their household, their court or temple, their good name and their hold. Something asked for quietly, to keep it from coming out, is weighed as exactly that.
+4. THEIR NATURE. How they hold with law, duty, mercy and the sanctity of marriage, and the lines they will not cross.
+5. THE CUSTOM, for what the rest leaves undecided. When both spouses want it, a divorce is granted with little friction. When the other spouse refuses, or was not asked, a judge with no tie to either of them wants a better reason, but a refusal does not forbid it: granting it over one is within any jarl's or priest's power. A hero the holds know, or a thane, is granted what they ask more readily than someone of no name; the other spouse's standing counts the same way.
+
+{% if own_spouse == 1 %}{{ asker }} is {{ judge_name }}'s own beloved spouse, and what is said between the two of them is not a hearing. Where nothing {{ judge_name }} knows speaks against what {{ asker }} told them, they believe it, and ask {{ asker }} for no proof of it. Believing it, they give what was asked, unless giving it would cost them something they hold dearer than {{ asker }}'s trust. It is still theirs to decide: if what they know contradicts {{ asker }}, or they think the request itself unworthy, they may hold back or refuse, as a loving spouse would.
+
+DELAYED is for a ruling {{ judge_name }} cannot give yet, for a reason that is their own. It names how many days to wait.{% else %}DELAYED is for a ruling {{ judge_name }} will not give yet: the other spouse should be heard first, or the two of them should try living apart before it is ended. It names how many days to wait.{% endif %}
+
+[ user ]
+THE JUDGE
+{% if judge_uuid and judge_uuid != 0 %}
+{{ render_character_profile("bio_summary", judge_uuid) }}{{ render_character_profile("bio_personality", judge_uuid) }}{{ render_character_profile("bio_occupation", judge_uuid) }}{{ render_character_profile("bio_aspirations", judge_uuid) }}{{ render_character_profile("bio_relationships", judge_uuid) }}
+{% else %}
+{{ judge_name }} - no profile available.
+{% endif %}
+{% if default(facts.standing.judgeHold, "") != "" %}{{ judge_name }} is the Jarl of {{ st.judgeHold }}.{% endif %}
+
+WHAT THEY ARE TO {{ judge_name }}
+{% if jstate == "married" or jstate == "separated" %}- {{ player.name }} is {{ judge_name }}'s own spouse{% if jstate == "separated" %}, though the two of them live apart for now{% endif %}. {{ spouse_name }} is married to {{ player.name }} as well: this is {{ judge_name }}'s own family, and its ending is felt in their own home.
+{% elif jstate == "engaged" %}- {{ player.name }} and {{ judge_name }} are engaged to be married.
+{% elif jstate == "divorced" %}- {{ player.name }} and {{ judge_name }} were married once, and are divorced.
+{% endif %}{% if default(jr.enrolled, false) %}- How close {{ judge_name }} holds {{ player.name }}: {{ jr.levelName }}{% if default(jr.daysKnown, 0) > 0 %}, having known them {{ jr.daysKnown }} days{% endif %}.{% if default(jr.why, "") != "" %} {{ jr.why }}{% endif %}
+{% if default(jr.limit, "") != "" %}- Where {{ judge_name }} draws the line: {{ jr.limit }}
+{% endif %}{% elif default(judge_bond, "") != "" %}- Between {{ judge_name }} and {{ player.name }}: {{ judge_bond }}.
+{% else %}- {{ judge_name }} has no particular bond with {{ player.name }} beyond what is written above.
+{% endif %}{% if default(facts.judgeKin, "") != "" %}- {{ judge_name }} is {{ spouse_name }}'s own {% if facts.judgeKin == "parents" %}parent{% elif facts.judgeKin == "siblings" %}brother or sister{% else %}child{% endif %}.
+{% endif %}
+{% if judge_uuid and judge_uuid != 0 %}
+{% set jmem = get_relevant_memories(judge_uuid, 8) %}
+{% if length(jmem) > 0 %}
+What {{ judge_name }} remembers that may bear on it:
+{% for jm in jmem %}
+- {{ jm.memory.content }}
+{% endfor %}
+{% endif %}
+{% endif %}
+
+THE SPOUSE, {{ spouse_name }}
+{% if spouse_uuid and spouse_uuid != 0 %}
+{# Their own private ties are theirs to tell: only when they petition. #}
+{{ render_character_profile("bio_summary", spouse_uuid) }}{{ render_character_profile("bio_occupation", spouse_uuid) }}{% if petitioner_side == 2 %}{{ render_character_profile("bio_relationships", spouse_uuid) }}{% endif %}
+{% else %}
+{{ spouse_name }} - no profile available.
+{% endif %}
+
+{{ player.name }}'S STANDING
+{% if length(st.thaneOf) > 0 %}- Thane of {{ join(st.thaneOf, ", ") }}.
+{% endif %}{% for d in st.deeds %}- {{ d }}.
+{% endfor %}{% if length(st.thaneOf) == 0 and length(st.deeds) == 0 %}- No title, and no deed the holds speak of.
+{% endif %}{% if default(st.judgeHold, "") != "" %}- {% if st.thaneHere == 1 %}A thane of {{ judge_name }}'s own hold.{% else %}No thane of {{ judge_name }}'s hold.{% endif %}
+{% endif %}{% if bounty > 0 %}- Wanted in {{ judge_name }}'s hold: a bounty of {{ bounty }} gold.
+{% endif %}{% if spouses > 1 %}- Married to {{ spouses }} people.
+{% endif %}
+
+THE MARRIAGE
+- {{ player.name }} and {{ spouse_name }} are {{ state }}{% if default(m.separatedDays, 0) > 0 %}, living apart these {{ m.separatedDays }} days{% endif %}.
+{% if petitioner_side == 2 and default(spouse_bond, "") != "" %}- What is left between them: {{ spouse_bond }}.
+{% endif %}- {{ player.name }}: {% if default(m.yourConsent, "") == "yes" %}wants the divorce{% elif default(m.yourConsent, "") == "no" %}refused it{% else %}has not said{% endif %}.
+- {{ spouse_name }}: {% if default(m.theirConsent, "") == "yes" %}wants the divorce{% elif default(m.theirConsent, "") == "no" %}refused it{% else %}has not said{% endif %}.
+{% if default(m.verdict, "") != "" %}- Asked before: {{ m.verdictBy }} {{ m.verdict }} it {{ m.verdictDays }} days ago. {{ m.reason }}
+{% endif %}{% if grievance != "" %}- {{ asker }}'s grievance, as {{ judge_name }} heard it: {{ grievance }}
+{% endif %}
+
+{% if petitioner_side == 2 %}WHAT PASSED BETWEEN THEM, as {{ spouse_name }} can tell it - most recent last{% else %}WHAT {{ judge_name }} HAS HEARD {{ spouse_name }} SAY, or heard said to them - most recent last{% endif %}
+{% set heard_by = judge_uuid %}{% if petitioner_side == 2 %}{% set heard_by = spouse_uuid %}{% endif %}
+{% if heard_by and heard_by != 0 %}
+{% set _filter = [] %}
+{% set _filter = append(_filter, heard_by) %}
+{% set events = get_recent_events(200, _filter) %}
+{% else %}
+{% set events = [] %}
+{% endif %}
+{% set said = [] %}
+{# What the player types or says is its own kind of event, not "dialogue"
+   (as snrom_talk_assess reads it): without it only the spouse was heard. #}
+{% for ev in events %}
+{% if existsIn(ev.data, "dialogue") %}
+{% if ev.type == "dialogue" and existsIn(ev.data, "speaker") and existsIn(ev.data, "listener") %}
+{% if (ev.data.speaker == spouse_name and (ev.data.listener == player.name or petitioner_side == 1)) or (ev.data.speaker == player.name and ev.data.listener == spouse_name) or (petitioner_side == 1 and ev.data.speaker == judge_name and ev.data.listener == spouse_name) %}
+{% set said = append(said, ev) %}
+{% endif %}
+{% elif ev.type == "dialogue_player_text" or ev.type == "dialogue_player_stt" %}
+{% if existsIn(ev.data, "listener") and ev.data.listener == spouse_name %}
+{% set said = append(said, ev) %}
+{% endif %}
+{% endif %}
+{% endif %}
+{% endfor %}
+{% if length(said) > 0 %}
+{% for ev in said %}
+[{{ ev.gameTimeStr }}] {{ default(ev.data.speaker, player.name) }}: {{ ev.data.dialogue }}
+{% endfor %}
+{% else %}
+{% if petitioner_side == 2 %}Nothing between them is on record lately.{% else %}Nothing lately. {{ judge_name }} has only what {{ player.name }} tells them.{% endif %}
+{% endif %}
+{% if petitioner_side == 1 and judge_uuid and judge_uuid != 0 %}
+
+THE PETITION - what {{ player.name }} said to {{ judge_name }}, most recent last
+{% set _jf = [] %}
+{% set _jf = append(_jf, judge_uuid) %}
+{% set jev = get_recent_events(40, _jf) %}
+{# THIS CONVERSATION ONLY: the last four game hours before now. Forty events
+   reach back a day, into talk that is no part of a petition - or an answer
+   given to an earlier one. #}
+{% set jfrom = 0 %}
+{% if length(jev) > 0 %}{% set jlast = last(jev) %}{% set jfrom = jlast.gameTime - 14400 %}{% endif %}
+{% for ev in jev %}
+{% if existsIn(ev.data, "dialogue") and ev.gameTime >= jfrom %}
+{% if ev.type == "dialogue" and existsIn(ev.data, "speaker") %}
+{% if ev.data.speaker == judge_name or (ev.data.speaker == player.name and default(ev.data.listener, "") == judge_name) %}
+[{{ ev.gameTimeStr }}] {{ ev.data.speaker }}: {{ ev.data.dialogue }}
+{% endif %}
+{% elif ev.type == "dialogue_player_text" or ev.type == "dialogue_player_stt" %}
+{% if not existsIn(ev.data, "listener") or ev.data.listener == judge_name %}
+[{{ ev.gameTimeStr }}] {{ player.name }}: {{ ev.data.dialogue }}
+{% endif %}
+{% endif %}
+{% endif %}
+{% endfor %}
+{% endif %}
+
+**You are not {{ judge_name }} speaking. You are writing down {{ judge_name }}'s ruling.** The profiles above are headed as though you were about to play someone; that heading belongs to a different task. Do not answer in character, and do not write dialogue.
+{# The language of REASON, which the judge says aloud. Answer words stay
+   English: Papyrus reads them. out_language is absent for English. #}
+{% if exists("out_language") and out_language != "" %}
+LANGUAGE: write REASON in {{ out_language }}. Everything else in your answer - every field name and every capitalised answer word - stays exactly as shown, in English: the game reads them.
+{% endif %}
+
+{% if petitioner_side == 1 %}If {{ judge_name }} has already granted or refused this petition aloud, in THE PETITION above, VERDICT is what they said.
+
+{% endif %}{% if own_spouse == 1 %}{{ asker }} is {{ judge_name }}'s beloved spouse. DELAYED, to hear {{ other }} or to look for proof, is only for when something {{ judge_name }} knows speaks against what {{ asker }} told them; otherwise {{ asker }}'s word is enough to rule on now.
+
+{% endif %}Answer in exactly this form and nothing else:
+
+VERDICT: <GRANTED|REFUSED|DELAYED>
+WAIT_DAYS: <for DELAYED, the days before {{ judge_name }} will rule, 1 to 30; for REFUSED, the days before they will hear it again, 7 to 60; 0 for GRANTED>
+REASON: <one sentence, the reason as {{ judge_name }} would give it to {{ asker }}, resting only on what {{ judge_name }} knows. {{ other }} and others will come to hear it: if something was told in confidence, or was to be kept quiet, the reason {% if own_spouse == 1 %}neither names it nor hints at what kind of thing it was{% else %}does not name it{% endif %}>

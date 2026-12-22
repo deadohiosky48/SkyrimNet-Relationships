@@ -1,0 +1,43 @@
+# 2.7, DV1-DV3: separation and divorce (docs: STANDALONE_PLAN_2.7.md, the
+# fourth feature). NOTHING IS AUTOMATIC (the author, 2026-12-03): separating
+# and wanting a divorce are declared, by either spouse, to the other; either
+# consents or refuses; either petitions a jarl or a priest (DivorcePetition).
+# Eligibility from SNRom_Marriage's rank (2 married, 6 separated), as the
+# other marriage actions; the real rules are in SNRom_Bridge, and the player
+# confirms their own half in a box.
+
+customCategory: marriage
+name: MarriageSeparate
+description: |
+  You and {{ player.name }}, married, are separating: one of you has just said plainly that you will live apart for now. Still married; the marriage is in question.
+
+  USE ONLY for a separation declared now, by you or by them: living apart, and still married. NEVER when what was asked for is a divorce - that is MarriageWantDivorce, however gently it was said. Not for a quarrel, a bad night, or a threat - married people say hard things and stay together.
+
+questEditorId: SNRom_Quest
+scriptName: SNRom_Bridge
+executionFunctionName: SeparateFromPlayer
+
+parameterMapping:
+  - type: speaker
+    name: akActor
+    description: you, the one married to them
+  - type: dynamic
+    name: asWhy
+    description: "one sentence, in your own voice: why, if it was you who said it; what you make of it, if it was them"
+    optional: true
+    default: ""
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: "get_faction_rank"
+        arguments: ["currentActor", "SNRom_Marriage"]
+        comparisonOperator: "=="
+        expectedValue: 2
+    logicalOperator: "AND"
+    required: true
+
+eventString: "{{ actor.name }} and {{ player.name }} are separating."
+isShortLived: false
+
+enabled: true
+defaultPriority: 1

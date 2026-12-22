@@ -44,6 +44,10 @@ namespace SNRom::Marriage {
     // Their state, kNone for anyone with no record.
     State StateOf(std::int32_t a_formId);
 
+    // The game day their state was entered; 0 for no record (2.7: the wait
+    // before remarrying an ex, Divorce::RemarryWait).
+    float Since(std::int32_t a_formId);
+
     // Married to the player: MARRIED, or SEPARATED (still married).
     bool Married(std::int32_t a_formId);
     bool Engaged(std::int32_t a_formId);

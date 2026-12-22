@@ -97,13 +97,15 @@ Function PutPlaythrough(Int aiGeneration, String asId, String asStore, Int aiDec
  store name and SNRom_SaveId (0 undecided, 1 legacy, 2 own). Once per full
  refresh.}
 
-Function PutRefreshFacts(Int aiGeneration, Bool abKinGuard, Bool abMaras, Actor[] akMarried, Actor[] akEngaged, Actor[] akCandidates, Bool abSever, Actor[] akSeverActive, Actor[] akSeverDead) Global Native
+Function PutRefreshFacts(Int aiGeneration, Bool abKinGuard, Bool abMaras, Actor[] akMarried, Actor[] akEngaged, Actor[] akCandidates, Bool abSever, Actor[] akSeverActive, Bool abSeverLeads) Global Native
 {ONCE per refresh, not per bond: what other mods know, fetched with their batch
  calls, for the DLL's display copies of IsFollowing, CommitmentState and
  RomanceApplicability (native/src/Display.cpp). MARAS.GetNPCsByStatus for
  "married", "engaged" and "candidate" when TT_MARAS.esp is installed;
- SeverActions' Native_GetActiveFollowerRoster and Native_GetDeadTrackedFollowers
- when SeverActions.esp is; and KinGuardOn. See SNRom_Bridge.DashboardPutFacts.}
+ SeverActions' Native_GetActiveFollowerRoster and whether it leads followers
+ (its frameworkMode 0) when SeverActions.esp is; and KinGuardOn. See
+ SNRom_Bridge.DashboardPutFacts. v45 (2.7) sends abSeverLeads where it sent
+ the dead tracked followers, who are never following now.}
 
 Function RefreshDone(Int aiGeneration, Int aiCount, String asStatus) Global Native
 {The refresh numbered aiGeneration is finished: aiCount actors were pushed.
@@ -469,6 +471,54 @@ String Function JoinText(String[] asParts) Global Native
  pieces join to nothing. For text too long to grow with += while a save can
  land in the middle (SAVE_STRING_MAX).}
 
+; ===========================================================================
+; VERSION 43 (2.7, DV1-DV3): DIVORCE (native/src/Divorce.h). Sides: 1 the
+; player, 2 the spouse. Verdicts: 1 granted, 2 refused, 3 delayed. The
+; marriage's state itself is SetMarriageState's; these keep who declared what,
+; who consents, and what a petition came to.
+; ===========================================================================
+
+Function DivorceNoteSeparated(Actor akSpouse, Int aiBy) Global Native
+Function DivorceWish(Actor akSpouse, Int aiBy) Global Native
+{A divorce wanted, declared by aiBy: their consent is yes.}
+Function DivorceConsent(Actor akSpouse, Int aiSide, Bool abYes) Global Native
+Function DivorceReconciled(Actor akSpouse) Global Native
+{The wish, the consents and the separation forgotten; a verdict is kept.}
+Function DivorceRule(Actor akSpouse, Int aiVerdict, Int aiPetitioner, Actor akJudge, Float afWaitDays, String asReason, String asGrievance) Global Native
+String Function DivorceMayPetition(Actor akSpouse) Global Native
+{"" when a petition may be heard now, else why not.}
+Int Function DivorceConsentOf(Actor akSpouse, Int aiSide) Global Native
+{1 yes, 0 no, -1 not given.}
+Int Function DivorceWishedBy(Actor akSpouse) Global Native
+{0 nobody, 1 the player, 2 the spouse.}
+Float Function DivorceRemarryWait(Actor akActor) Global Native
+{Game days before an ex may be married again; 0 when none.}
+Actor Function DivorceDue() Global Native
+{A spouse who wanted a divorce three game days ago and goes to the jarl
+ themselves now; None for none. Main thread.}
+Actor Function DivorceJarlFor(Actor akSpouse) Global Native
+{The jarl of the hold akSpouse is in, else Whiterun's. Main thread.}
+String Function DivorceFacts(Actor akSpouse, Actor akJudge) Global Native
+{The judge's facts as one JSON object: matter, standing, judgeKin. Main thread.}
+
+; ===========================================================================
+; VERSION 44 (2.7, W1): WEDDING GUESTS HELD FROM SEVERACTIONS (native/src/
+; SAHold.h). While held, SeverActions leaves their AI alone: no reset, no
+; schedule, no wait or sandbox of its own, no follower upkeep. aiWhy: 1 on
+; their way, 2 staying for the reception, 4 at the wedding, 8 brought along.
+; A person can be held for several; SeverActions lets go at the last.
+; ===========================================================================
+
+Bool Function WeddingSAHold(Actor akWho, Int aiWhy) Global Native
+{True when SeverActions holds them now; False without SeverActions 4.9.2 or
+ later, or when it refused.}
+Function WeddingSAUnhold(Actor akWho, Int aiWhy) Global Native
+{aiWhy taken off (any of the bits, -1 every one); at the last, released.}
+Function WeddingSAHoldSweep(Actor[] akGoers) Global Native
+{After a load has let go of the wedding: anyone still held is released
+ unless among akGoers, who keep only being on their way or at the reception.}
+Bool Function WeddingSAHoldAvailable() Global Native
+
 Bool Function CeremonyPlanned() Global Native
 {The wedding under way is a planned one, not an elopement.}
 
@@ -617,3 +667,26 @@ Int Function PlanRing(Actor akBetrothed, Int aiWhich) Global Native
 Form Function RingWeddingOfMetal(Int aiMetal) Global Native
 {VERSION 28. Our wedding ring in a metal: 0 gold, 1 silver, 2 ebony; None
  otherwise.}
+
+Bool Function NoteJoined(Actor akActor) Global Native
+{VERSION 45 (2.7). THE DAY THEY JOINED, kept in the co-save and never reset:
+ the game day and the real date and time, now. Only the first is kept: TRUE
+ when this one was recorded, FALSE when they already had a join date. Called
+ by SNRom_Bridge.EnrollNow and BeginSpark.}
+
+Bool Function NoteJoinedAbout(Actor akActor, Float afEarliestDay) Global Native
+{VERSION 45 (2.7). For a bond that joined before join dates were kept: the
+ earliest game day anything of ours remembers of them - afEarliestDay (the day
+ they were first seen following, or the tenure clock, whichever is earlier; 0
+ for neither) or their oldest change in the bond history - recorded as an
+ estimate, with no real time. Nothing when they have a join date, or when
+ nothing remembers a day. TRUE when one was recorded.}
+
+Int Function DaysKnown(Actor akActor) Global Native
+{VERSION 46 (2.7, wpm124). Whole game days since they joined, an estimated
+ join day included; -1 when they have no join date.}
+
+Int Function ShareWaitDays() Global Native
+{VERSION 46 (2.7, wpm124). How many game days someone possessive must have
+ known the player before they can be brought round to sharing them. One number
+ for the bond prompt and SNRom_Bridge.ShareGuard.}

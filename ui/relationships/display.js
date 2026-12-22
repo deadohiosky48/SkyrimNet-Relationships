@@ -1,101 +1,107 @@
-/* display.js - how big the page is drawn: the SkyrimNet settings dashboardScale
-   and dashboardTextSize, which arrive in every snapshot as settings.scale and
-   settings.textSize, exactly as settings.developer does (mode.js).
+/* display.js - the look: which theme is on, and how big the page is drawn.
+   The same rules as Kinship's, so both mods look and size alike (theme.css,
+   docs/UI_THEME.md).
 
-   TWO KNOBS, ONE RULE EACH:
-     - the scale sizes everything, text and spacing alike. It is the root font
-       size, and every length in style.css is in rem. Auto follows the view's
-       height, with 1080 as 100%, so the page looks the same at 1080p, 1440p
-       (about 133%) or 4K; a fixed choice ignores the height;
-     - the text size, on top of the scale, sizes the text and the boxes that
-       hold it (the columns, rows, fields and panels), but not the spacing
-       around them. It is --t in style.css, a factor every font size and every
-       text box is multiplied by.
+   THE THEME is <html data-theme="...">, one of theme.css's six. A theme
+   changes colours only; an unknown name is taken as Hearth.
 
-   Until the first snapshot the page is drawn at Auto and Normal, the settings'
-   defaults, which is what the DLL starts from too. */
+   THE SIZE. The page is designed at 1080 lines. Its root font size follows
+   the screen's height (a 2160-line screen gets twice the size), times the
+   player's Size, 70% to 160%; every length in theme.css and style.css is in
+   rem, so the whole page follows. The roster's row height is measured here in
+   px too (--row-h), because roster.js places its rows by it.
+
+   Both are chosen in the window's settings (app.js, the gear) and kept by the
+   DLL (native/src/UiPrefs.h), which sends them in every snapshot as
+   settings.theme and settings.scale. Until the first snapshot the page is
+   drawn in Hearth at 100%, which is where the DLL starts too. */
 
 (function (UI) {
   "use strict";
 
-  // 100% is a 16px root at 1080 lines. Auto stays within the fixed choices,
-  // 75% to 200%: below 75% the text stops being readable, and a view taller
-  // than 2160 lines is not a screen anyone plays on.
   var BASE_PX = 16;
   var BASE_HEIGHT = 1080;
-  var AUTO_MIN = 0.75;
-  var AUTO_MAX = 2;
+  var SCREEN_MIN = 0.75;
+  var SCREEN_MAX = 3;
+  var SCALE_MIN = 0.7;
+  var SCALE_MAX = 1.6;
 
-  // dashboardTextSize, as the DLL names it in the snapshot.
-  var TEXT = { normal: 1, large: 1.15, larger: 1.3 };
+  var THEMES = ["hearth", "ember", "dusk", "frost", "grove", "vellum"];
 
-  // A row's height, in rem of text, before --t (roster.js reads the result):
-  // the record's 3.5, and 1.1 for its last change underneath (.row-last).
+  // A row's height, in rem: the record's 3.5, and 1.1 for its last change
+  // underneath (.row-last).
   var ROW_REM = 4.6;
 
-  var scale = "auto";   // "auto", or a percent
-  var textSize = "normal";
+  var userScale = 1;
+  var theme = "hearth";
   var listeners = [];
   var applied = "";
 
-  function factor() {
-    if (scale === "auto") {
-      var h = window.innerHeight || BASE_HEIGHT;
-      return Math.max(AUTO_MIN, Math.min(AUTO_MAX, h / BASE_HEIGHT));
-    }
-    return scale / 100;
+  function screen() {
+    var h = window.innerHeight || BASE_HEIGHT;
+    return Math.max(SCREEN_MIN, Math.min(SCREEN_MAX, h / BASE_HEIGHT));
   }
 
-  function text() { return TEXT[textSize] || 1; }
+  function clampScale(s) { return Math.max(SCALE_MIN, Math.min(SCALE_MAX, s)); }
 
-  // The root font size in px: one rem, at the current scale.
-  function rootPx() { return BASE_PX * factor(); }
+  // The root font size in px: one rem.
+  function rootPx() { return BASE_PX * screen() * userScale; }
 
-  // A length in rem of text (a column, a panel), in px: rem times --t.
-  function textPx(rem) { return rem * rootPx() * text(); }
+  // A length in rem, in px. (Named for the text size it once multiplied by.)
+  function textPx(rem) { return rem * rootPx(); }
 
-  // Sets the root font size, --t and --row-h, and tells whoever listens when
-  // any of them moved. A resize moves Auto; a snapshot may move either.
+  // Sets the root font size and --row-h, and tells whoever listens when
+  // either moved. A resize moves the screen's part; a snapshot or the
+  // player's Size the rest.
   function draw() {
     var root = document.documentElement;
     var px = rootPx();
-    var t = text();
-    var row = Math.round(ROW_REM * px * t);
-    var key = px.toFixed(3) + "|" + t + "|" + row;
+    var row = Math.round(ROW_REM * px);
+    var key = px.toFixed(3) + "|" + row;
     if (key === applied) return false;
     applied = key;
     root.style.fontSize = px.toFixed(3) + "px";
-    root.style.setProperty("--t", String(t));
     root.style.setProperty("--row-h", row + "px");
     listeners.forEach(function (fn) { fn(); });
     return true;
   }
 
-  // Takes the game's settings from a snapshot. A value the page cannot use (a
-  // scale that is neither "auto" nor a percent from 50 to 300, or a text size
-  // it does not know) leaves that setting as it was: the DLL sends only the
-  // manifest's options, so anything else comes from a newer DLL than this
-  // page, and guessing would be worse.
-  function apply(snapshot) {
-    var s = snapshot && snapshot.settings;
-    if (s) {
-      if (s.scale === "auto" || (typeof s.scale === "number" && s.scale >= 50 && s.scale <= 300)) scale = s.scale;
-      if (Object.prototype.hasOwnProperty.call(TEXT, s.textSize)) textSize = s.textSize;
-    }
+  function setTheme(name) {
+    var t = String(name || "").toLowerCase();
+    if (THEMES.indexOf(t) < 0) t = "hearth";
+    theme = t;
+    document.documentElement.setAttribute("data-theme", t);
+  }
+
+  // The player's Size, as a factor (1 is 100%). Returns whether the page was
+  // drawn again.
+  function setScale(s) {
+    if (typeof s === "number" && isFinite(s)) userScale = clampScale(s);
     return draw();
   }
 
-  window.addEventListener("resize", function () { if (scale === "auto") draw(); });
+  // Takes the look from a snapshot. A scale that is not a number leaves the
+  // Size as it was.
+  function apply(snapshot) {
+    var s = snapshot && snapshot.settings;
+    if (s && s.theme) setTheme(s.theme);
+    return setScale(s ? s.scale : undefined);
+  }
+
+  window.addEventListener("resize", function () { draw(); });
 
   UI.display = {
+    THEMES: THEMES,
     apply: apply,
     draw: draw,
     rootPx: rootPx,
     textPx: textPx,
-    text: text,
-    scale: function () { return scale; },
-    textSize: function () { return textSize; },
+    setTheme: setTheme,
+    setScale: setScale,
+    theme: function () { return theme; },
+    scale: function () { return userScale; },
     onChange: function (fn) { listeners.push(fn); }
   };
+  setTheme(theme);
   draw();
 })(window.SNRomUI = window.SNRomUI || {});

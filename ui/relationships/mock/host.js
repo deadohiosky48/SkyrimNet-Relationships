@@ -40,13 +40,13 @@
     var log = [];
     var params = parseQuery();
 
-    // THE DISPLAY SETTINGS, as the DLL sends them once its settings watcher
-    // sees a change: from ?scale=125&text=large, the strip's two selects, or
-    // __snromMock.settings. They outlast a change of mock, as a setting
-    // outlasts a save loading. Unset, each mock's own settings stand.
+    // THE LOOK, as the DLL keeps it (UiPrefs.h): from ?theme=vellum&scale=1.25,
+    // the strip's two selects, __snromMock.settings, or the page's own gear,
+    // which sends uiPrefs as it does in game. It outlasts a change of mock, as
+    // dashboard.json outlasts a save loading. Unset, each mock's own stands.
     var display = {};
-    if (params.scale) display.scale = params.scale === "auto" ? "auto" : Number(params.scale);
-    if (params.text) display.textSize = params.text;
+    if (params.scale) display.scale = Number(params.scale);
+    if (params.theme) display.theme = params.theme;
     function withDisplay(snap) {
       if (snap && snap.settings) for (var k in display) snap.settings[k] = display[k];
       return snap;
@@ -442,6 +442,15 @@
           } else if (envelope.kind === "paintLatest") {
             push("painting", { formId: (envelope.payload || {}).formId, name: "", src: "", title: "", description: "", describing: "", wedding: false });
             answer(envelope.id, true, "");
+          } else if (envelope.kind === "uiPrefs") {
+            var look = envelope.payload || {};
+            var keep = {};
+            if (typeof look.theme === "string") keep.theme = look.theme;
+            if (typeof look.scale === "number") keep.scale = Math.min(1.6, Math.max(0.7, look.scale));
+            for (var lk in keep) display[lk] = keep[lk];
+            if (state) withDisplay(state);
+            renderDevBar();
+            answer(envelope.id, true, "");
           } else if (envelope.kind === "familyTree") {
             push("familyTree", mockTree());
             answer(envelope.id, true, "");
@@ -523,16 +532,16 @@
         var status = document.createElement("span");
         status.id = "snrom-mock-status";
         bar.appendChild(label); bar.appendChild(select);
-        bar.appendChild(pick("snrom-mock-scale", "Scale", ["auto", "75", "90", "100", "110", "125", "150", "175", "200"],
-          function (v) { setDisplay({ scale: v === "auto" ? "auto" : Number(v) }); }));
-        bar.appendChild(pick("snrom-mock-text", "Text size", ["normal", "large", "larger"],
-          function (v) { setDisplay({ textSize: v }); }));
+        bar.appendChild(pick("snrom-mock-theme", "Theme", ["hearth", "ember", "dusk", "frost", "grove", "vellum"],
+          function (v) { setDisplay({ theme: v }); }));
+        bar.appendChild(pick("snrom-mock-scale", "Size", ["0.7", "0.8", "0.9", "1", "1.1", "1.25", "1.4", "1.6"],
+          function (v) { setDisplay({ scale: Number(v) }); }));
         bar.appendChild(status);
         document.body.appendChild(bar);
       }
       var shown = state && state.settings ? state.settings : display;
       if (shown.scale !== undefined) document.getElementById("snrom-mock-scale").value = String(shown.scale);
-      if (shown.textSize !== undefined) document.getElementById("snrom-mock-text").value = shown.textSize;
+      if (shown.theme !== undefined) document.getElementById("snrom-mock-theme").value = shown.theme;
       var sel = document.getElementById("snrom-mock-select");
       if (index && sel.options.length !== index.mocks.length) {
         sel.innerHTML = "";

@@ -60,7 +60,15 @@ namespace SNRom::Natives {
     //      PlayerBodySignature: Body Language as an attraction source (2.6)
     //  41  KissOStim, CeremonyKissPlaying: the wedding kiss played (2.6)
     //  42  JoinText: pieces joined natively, the bio-block catalogue (2.6.1)
-    inline constexpr std::int32_t kVersion = 42;
+    //  43  Divorce*: separation, the wish and consent, the petition and its
+    //      verdict, the player's standing, the jarl where a spouse is (2.7)
+    //  44  WeddingSA*: wedding guests held from SeverActions (2.7, W1)
+    //  45  NoteJoined, NoteJoinedAbout: the day each bond joined; and
+    //      PutRefreshFacts sends whether SeverActions leads followers where it
+    //      sent the dead tracked followers (2.7, wpm123)
+    //  46  DaysKnown, ShareWaitDays: how long they have known the player, and
+    //      the wait before someone possessive can be brought round (wpm124)
+    inline constexpr std::int32_t kVersion = 46;
 
     // Registers the natives declared in src/scripts/SNRom_Native.psc.
     void Register(const SKSE::PapyrusInterface* a_papyrus);

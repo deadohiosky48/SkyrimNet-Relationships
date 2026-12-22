@@ -285,3 +285,14 @@ Function AddToBlacklist(Form akItem) Global
         SeverActionsNative.Native_Blacklist_AddItem(akItem)
     EndIf
 EndFunction
+
+Int Function FollowerFrameworkMode() Global
+    { WHO LEADS FOLLOWERS, as SeverActions is set (2.7; the author,
+      2026-12-20): 0 SeverActions leads them ("SeverActions" in its settings),
+      1 Tracking, where it registers every teammate but leaves leading to
+      another framework such as NFF. SeverActions itself switches to Tracking
+      once when it first sees NFF, and the player can switch back; the row is
+      read live, as SeverActions reads it. An older SeverActions without the
+      Settings Authority answers 0, its own default. }
+    Return SeverActionsNativeExt2.Settings_GetInt("frameworkMode")
+EndFunction

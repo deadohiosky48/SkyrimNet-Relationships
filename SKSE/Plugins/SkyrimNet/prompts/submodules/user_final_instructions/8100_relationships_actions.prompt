@@ -66,6 +66,51 @@ The wedding plan changes only through the Wedding action. If this reply agrees t
 
 If in this reply you say yes to marrying {{ player.name }}, or {{ player.name }} says yes to you - even days after it was asked - end it with the Marriage action. Without it the promise is only words.
 {% endif %}
+{# ── The Marriage action: separating and divorce (2.7, wpm125) ───────────
+   THE PLAYER'S WORDS COUNT TOO. Bryling, 2026-12-21: "I want a divorce", said
+   plainly, and she answered "You will do no such thing" with no ACTION line,
+   so nothing was recorded. SkyrimNet's closing line asks for an action when
+   what YOU say agrees to, starts or does something, and a refusal does none
+   of those - the same gap a yes to a proposal had (wpm83). So: whatever she
+   answers. The intent names which it was, because the action model, given
+   none, had picked a separation for "I think we need to divorce". Once a
+   divorce is asked for, the answer is what is waited on. Nothing for a
+   marriage left to its own mod. #}
+{% if snrom_marriage and snrom_rom and default(snrom_rom.marriageOurs, 1) == 1 and existsIn(snrom_rom, "marriage") and default(snrom_rom.marriage.elsewhere, 0) != 1 %}
+{% set snrom_ms = default(snrom_rom.marriage.state, "none") %}
+{% if snrom_ms == "married" or snrom_ms == "separated" %}
+{% set snrom_dv = snrom_rom.marriage.divorce %}
+{% if default(snrom_dv.wishedBy, "") == "" %}
+
+If {{ player.name }} has just told you they want a divorce from you - bluntly or gently, "I think we should divorce" as much as "I want a divorce" - end this reply with `ACTION: Marriage PARAMS: {"intent": "{{ player.name }} asked me for a divorce"}`, whatever you answer: refusing, furious, in tears. It records only that they asked; it agrees to nothing, and without it their asking is lost. The same if you tell them, in this reply, that you want one ("I asked {{ player.name }} for a divorce"){% if snrom_ms == "married" %}, or if one of you says the two of you should live apart for now, still married ("{{ player.name }} wants to separate"){% else %}, or if you both agree to try again ("we agreed to try again"){% endif %}. Not for a quarrel, a doubt or a threat.
+{% else %}
+
+A divorce has been asked for between you and {{ player.name }}. If either of you now agrees to it or refuses it, or you both agree to stay married and try again, end this reply with the Marriage action and say in the intent which it was, and who said it: `ACTION: Marriage PARAMS: {"intent": "I refused the divorce"}`. Without it the answer is only words.
+{% endif %}
+{% endif %}
+{% endif %}
+{# ── The Marriage action: a petition for divorce, before a jarl or priest ──
+   HEARD NOW, RULED A MOMENT LATER (seen in play, wpm126): 0331 says so, in the
+   bio, and Elisif answered "I will grant the decree" in the same reply that
+   heard it; the ruling, weighed after, refused. What the reply is, is said
+   here, at the end. If one rules all the same, snrom_divorce_judge keeps to
+   their word.
+   ASK OR HEAR, NEVER BOTH (seen in play, wpm132): Elisif said "tell me what
+   happened, all of it, before I touch something this serious" and heard the
+   petition in the same reply; the ruling came 25 seconds later, before any
+   answer. The action's own description refuses that too (DivorcePetition).
+   Not "tonight": told only that it is weighed now, judges put it off to
+   tomorrow's court, and then ruled at once. #}
+{% if snrom_marriage %}
+{% set snrom_off = get_officiant(npc.UUID) %}
+{% if snrom_off and default(snrom_off.officiant, 0) == 1 and default(snrom_off.ceremony, 0) == 0 and existsIn(snrom_off, "married") and length(snrom_off.married) > 0 %}
+
+If {{ player.name }} asks you, as one who can end a marriage, to grant them a divorce from someone else they are married to, or has just answered what you asked about it, choose one of two replies:
+- ASK FIRST, when there is something you must know and you have not asked it yet: "what did they do?", "tell me what happened". Then write NO ACTION line, whatever else you say: the petition is not heard until they have answered. Ask only once; when they have answered, well or badly, hear it.
+- HEAR IT. Show what you make of it - trust, doubt, sorrow - and that you are weighing it as you speak. Your ruling is your very next words, to them, where you both stand: never put it off to later tonight, to tomorrow or to court. Ask them for nothing more, for they cannot answer before it comes. End this reply with `ACTION: Marriage PARAMS: {"intent": "I hear {{ player.name }}'s petition to divorce <the spouse's name>"}`.
+Never both in one reply. Either way, this reply is not the ruling: neither grant nor refuse it yet, and promise neither. If you will not hear it at all, say so, and leave the action out.
+{% endif %}
+{% endif %}
 {# ── A wedding under way: this step (from 0331 and 0330, wpm88) ──────────
    WHAT COMES NEXT, IN EVERY STEP (seen in play, wpm74): a reply to a line is
    written before that line moves the wedding on. Danica's reply to the

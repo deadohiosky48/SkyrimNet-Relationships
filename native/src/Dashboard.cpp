@@ -1,5 +1,6 @@
 #include "Dashboard.h"
 #include "Hotkey.h"
+#include "UiPrefs.h"
 
 #include "PCH.h"
 
@@ -268,7 +269,12 @@ namespace SNRom::Dashboard {
             facts.found = true;
             facts.name = name ? name : "";
             facts.teammate = actor->IsPlayerTeammate();
-            facts.followerFaction = followerFaction && actor->IsInFaction(followerFaction);
+            // At rank 0 or above, as SNRom_Bridge.FollowingBy reads it: NFF
+            // dismisses a follower by leaving them in it at rank -1, where
+            // IsInFaction is still true.
+            facts.followerFaction = followerFaction && actor->IsInFaction(followerFaction) &&
+                                    actor->GetFactionRank(followerFaction, false) >= 0;
+            facts.dead = actor->IsDead();
             facts.marriedFaction = marriedFaction && actor->IsInFaction(marriedFaction);
             facts.loaded = actor->Is3DLoaded();
             facts.child = actor->IsChild();
@@ -485,7 +491,11 @@ namespace SNRom::Dashboard {
                        { "buttons", a_q.buttons },
                        { "defaultButton", a_q.defaultButton },
                        { "seconds", a_q.seconds },
-                       { "standalone", a_alone } } } });
+                       { "standalone", a_alone },
+                       // The theme and Size with the question itself (wpm126):
+                       // asked before any snapshot has reached the page, it
+                       // would be drawn in Hearth at 100%.
+                       { "look", { { "theme", UiPrefs::Theme() }, { "scale", UiPrefs::Scale() } } } } } });
         }
 
         void SetAnswer(std::int32_t a_id, std::int32_t a_answer) {
@@ -774,6 +784,20 @@ namespace SNRom::Dashboard {
                            { "kind", "portrait" },
                            { "payload", { { "formId", formId }, { "src", src } } } });
                     Result(id, true, "");
+                } else if (kind == "uiPrefs") {
+                    // THE THEME AND THE SIZE (2.7; UiPrefs.h), from the
+                    // window's settings popover. Either may be sent alone.
+                    const auto payload = message.value("payload", json::object());
+                    std::optional<std::string> theme;
+                    std::optional<double>      scale;
+                    if (const auto it = payload.find("theme"); it != payload.end() && it->is_string()) {
+                        theme = it->get<std::string>();
+                    }
+                    if (const auto it = payload.find("scale"); it != payload.end() && it->is_number()) {
+                        scale = it->get<double>();
+                    }
+                    const auto why = UiPrefs::Set(theme, scale);
+                    Result(id, why.empty(), why);
                 } else if (kind == "familyTree") {
                     // THE FAMILY TREE (2.6; Family::Tree), built when the
                     // view opens, as its own message.
@@ -949,12 +973,15 @@ namespace SNRom::Dashboard {
     }
 
     void OnInputLoaded() {
-        // THE FIRST HOST PRESENT, in this order (the author, 2026-10-05):
-        //   flat:      Meridian, Magelight, Prisma
+        // THE FIRST HOST PRESENT, in this order (the author, 2026-12-20):
+        //   flat:      Magelight, Meridian, Prisma
         //   Skyrim VR: Magelight, Prisma
-        // Meridian does not run in VR (its author guide). Magelight runs in
-        // both, ships with SeverActions 4.x - so many players have it without
-        // knowing - and is the better VR host (controller laser and trigger).
+        // MAGELIGHT FIRST: SkyrimNet itself now uses it, so every player of
+        // ours has it. Meridian is kept but frozen: its author appears to
+        // have abandoned it and it is no longer on Nexus (until 2026-12-20 it
+        // came first, the author's order of 2026-10-05). Meridian does not run
+        // in VR (its author guide); Magelight runs in both and is the better
+        // VR host (controller laser and trigger).
         // All are asked at kInputLoaded: Meridian refuses a first query from
         // later worker-thread messages; the others only need kPostLoad.
         const bool vr = REL::Module::IsVR();
@@ -964,9 +991,9 @@ namespace SNRom::Dashboard {
                 g_host = AcquirePrisma();
             }
         } else {
-            g_host = AcquireMeridian();
+            g_host = AcquireMagelight();
             if (!g_host) {
-                g_host = AcquireMagelight();
+                g_host = AcquireMeridian();
             }
             if (!g_host) {
                 g_host = AcquirePrisma();
@@ -985,6 +1012,7 @@ namespace SNRom::Dashboard {
     }
 
     void OnDataLoaded() {
+        UiPrefs::Load();
         if (!g_host) {
             return;
         }
@@ -1094,6 +1122,11 @@ namespace SNRom::Dashboard {
     }
 
     void SetDisplay(std::optional<std::int32_t> a_scale, std::optional<std::int32_t> a_textSize) {
+        // THE OLD SETTINGS, CARRIED OVER ONCE (2.7): the dashboard's look now
+        // lives in its own window (UiPrefs.h). Until dashboard.json exists,
+        // what the player had set becomes its Size; afterwards these are not
+        // read for anything.
+        UiPrefs::MigrateFrom(a_scale.value_or(g_scale.load()), a_textSize.value_or(g_textSize.load()));
         // Logged when either CHANGES, for the reason SetDeveloperView gives.
         bool changed = false;
         if (a_scale && g_scale.exchange(*a_scale) != *a_scale) {

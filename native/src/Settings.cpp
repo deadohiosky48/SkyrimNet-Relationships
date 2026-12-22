@@ -13,6 +13,7 @@
 #include <chrono>
 #include <filesystem>
 #include <format>
+#include <mutex>
 #include <thread>
 #include <utility>
 
@@ -53,10 +54,16 @@ namespace SNRom::Settings {
         constexpr std::string_view kLanguage = "outputLanguage";
         constexpr std::string_view kPolygamy = "marriagePolygamy";
         constexpr std::string_view kWeddingPainting = "weddingPainting";
+        constexpr std::string_view kCoSpouseTerm = "coSpouseTerm";
+        constexpr std::string_view kCoSpouseTermPlural = "coSpouseTermPlural";
 
         // Read by the API on the game thread, written by Apply on the game thread.
         std::atomic<float> g_attractionBypassRatio{ 1.5f };
         std::atomic<bool>  g_weddingPainting{ true };
+        // Read by the decorators on SkyrimNet's threads.
+        std::mutex  g_termsLock;
+        std::string g_coSpouseTerm;
+        std::string g_coSpouseTermPlural;
         // The crosshair keys, in Values' order: re-read, re-author, enroll.
         constexpr std::array<std::string_view, 3> kCrosshairKey{ "rereadKey", "reauthorKey", "enrollKey" };
         constexpr std::array<std::string_view, 3> kCrosshairModifier{ "rereadKeyModifier", "reauthorKeyModifier",
@@ -246,6 +253,12 @@ namespace SNRom::Settings {
             // The wedding kiss painted (2.6). Absent from a file saved before
             // 2.6, which means the manifest's default: yes.
             g_weddingPainting = a_values.weddingPainting.value_or(true);
+            // The word for a fellow spouse (2.7). Absent: none.
+            {
+                const std::scoped_lock lock{ g_termsLock };
+                g_coSpouseTerm = std::string(Trim(a_values.coSpouseTerm.value_or("")));
+                g_coSpouseTermPlural = std::string(Trim(a_values.coSpouseTermPlural.value_or("")));
+            }
             // The words the player reads (L10n.h). Absent from a file saved
             // before 2.3, which means the game's language.
             L10n::SetLanguage(a_values.language.value_or("Game"));
@@ -410,7 +423,7 @@ namespace SNRom::Settings {
             const auto crosshair = CrosshairSetting(key);
             if (!crosshair && key != kHotkey && key != kModifier && key != kDeveloper && key != kScale &&
                 key != kTextSize && key != kAttractionBypassRatio && key != kLanguage && key != kPolygamy &&
-                key != kWeddingPainting) {
+                key != kWeddingPainting && key != kCoSpouseTerm && key != kCoSpouseTermPlural) {
                 continue;
             }
             const auto value = Scalar(Trim(line.substr(colon + 1)));
@@ -484,6 +497,10 @@ namespace SNRom::Settings {
                     values.complaints.push_back(
                         std::format("{} '{}' is not true or false, so the wedding kiss is painted", key, *value));
                 }
+            } else if (key == kCoSpouseTerm) {
+                values.coSpouseTerm = std::string(*value);
+            } else if (key == kCoSpouseTermPlural) {
+                values.coSpouseTermPlural = std::string(*value);
             } else if (key == kScale) {
                 values.scale = ScaleFromName(*value);
                 if (!values.scale) {
@@ -499,6 +516,19 @@ namespace SNRom::Settings {
             }
         }
         return values;
+    }
+
+    std::string CoSpouseTerm() {
+        const std::scoped_lock lock{ g_termsLock };
+        return g_coSpouseTerm;
+    }
+
+    std::string CoSpouseTermPlural() {
+        const std::scoped_lock lock{ g_termsLock };
+        if (!g_coSpouseTermPlural.empty() || g_coSpouseTerm.empty()) {
+            return g_coSpouseTermPlural;
+        }
+        return g_coSpouseTerm + "s";
     }
 
     bool WeddingPainting() {

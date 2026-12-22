@@ -11,7 +11,7 @@
 
   // The snapshot version this page reads (snapshot.schema.json). 2 added
   // roster.status (WP2); 3 added settings.scale and settings.textSize.
-  var SCHEMA = 4;
+  var SCHEMA = 5;
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -93,7 +93,7 @@
 
   function wide() { return !document.documentElement.classList.contains("is-narrow"); }
 
-  // The scale or the text size moved (a snapshot, or Auto and a resize): the
+  // The scale moved (a snapshot, the player's Size, or a resize): the
   // rows, the columns and the layout follow.
   UI.display.onChange(function () {
     roster.measure();
@@ -119,7 +119,7 @@
     if (UI.mode.apply(s)) { buildStateFilter(); renderBadge(); }
     // Whether SeverActions' portraits exist, for the roster's faces (wpm45).
     roster.setFaces(s.settings && s.settings.portraits);
-    // So do the scale and the text size (display.js). A change re-measures
+    // So do the theme and the scale (display.js). A change re-measures
     // the rows and draws the page through onChange, above; otherwise it is
     // drawn here.
     if (!UI.display.apply(s)) render();
@@ -404,7 +404,7 @@
     box.className = "faction-pick";
     box.appendChild(para(t("factions.reading", "Reading their factions..."), "act-needs"));
     var picked = {};
-    openDialog(a.label + ": " + b.subject.name + "?", [para(a.confirm), box, para("→ " + a.calls, "act-calls")], [
+    openDialog(a.label + ": " + b.subject.name + "?", [para(a.confirm), box].concat(UI.mode.developer ? [para("→ " + a.calls, "act-calls")] : []), [
       { label: t("dialog.cancel", "Cancel"), id: "dialog-cancel", run: closeDialog },
       { label: a.label, id: "dialog-confirm", cls: "btn-danger", run: function () {
         closeDialog();
@@ -553,7 +553,7 @@
 
   function confirmThen(a, who, go, btn) {
     // Cancel is first, so Enter on a freshly opened dialog does nothing harmful.
-    openDialog(a.label + (who ? ": " + who : "") + "?", [para(a.confirm), para("→ " + a.calls, "act-calls")], [
+    openDialog(a.label + (who ? ": " + who : "") + "?", [para(a.confirm)].concat(UI.mode.developer ? [para("→ " + a.calls, "act-calls")] : []), [
       { label: t("dialog.cancel", "Cancel"), id: "dialog-cancel", run: closeDialog },
       { label: a.label, id: "dialog-confirm", cls: "btn-danger", run: function () { closeDialog(); go(); } }
     ], btn);
@@ -577,6 +577,9 @@
   function showAsk(q) {
     if (!q || typeof q.id !== "number") return;
     asking = q;
+    // The player's theme and Size come with the question (wpm126), and go on
+    // before it is drawn: the answers below are measured at that size.
+    if (q.look) UI.display.apply({ settings: q.look });
     document.body.classList.toggle("ask-only", !!q.standalone);
     document.documentElement.classList.toggle("ask-only", !!q.standalone);
     var body = String(q.body || "").split("\n").filter(function (x) { return x.trim() !== ""; })
@@ -662,7 +665,7 @@
       });
       row.appendChild(b);
       wrap.appendChild(row);
-      wrap.appendChild(para("→ " + a.calls, "act-calls"));
+      if (UI.mode.developer) wrap.appendChild(para("→ " + a.calls, "act-calls"));
       if (current) wrap.appendChild(para(t("act.alreadyTheCase", "Already the case for this playthrough."), "act-needs"));
       list.appendChild(wrap);
     });
@@ -743,6 +746,110 @@
     setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 6500);
   }
 
+  // ---------------------------------------------------------------- the look
+  // THE THEME AND THE SIZE (2.7), under the gear, as in Kinship. Each is
+  // applied at once and sent to the DLL, which keeps it in dashboard.json
+  // and sends it back in every snapshot (display.js).
+  var THEME_WORDS = {
+    hearth: ["Hearth", "warm charcoal, brass"],
+    ember: ["Ember", "smoked umber, copper"],
+    dusk: ["Dusk", "plum night, rose"],
+    frost: ["Frost", "cold slate, ice blue"],
+    grove: ["Grove", "near-black, sage"],
+    vellum: ["Vellum", "ivory page, oxblood (light)"]
+  };
+
+  function saveLook(payload) {
+    snrom.request("uiPrefs", payload).then(function (r) {
+      if (!r.ok && r.message) toast(r.message, "error");
+    });
+  }
+
+  function renderSwatches() {
+    var box = $("swatches");
+    var now = UI.display.theme();
+    box.innerHTML = "";
+    UI.display.THEMES.forEach(function (id) {
+      var w = THEME_WORDS[id] || [id, ""];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch" + (id === now ? " on" : "");
+      b.setAttribute("data-theme-id", id);
+      b.setAttribute("aria-pressed", id === now ? "true" : "false");
+      var strip = document.createElement("span");
+      strip.className = "swatch-strip";
+      strip.setAttribute("data-theme", id);
+      ["sw-panel", "sw-surface", "sw-accent", "sw-text"].forEach(function (c) {
+        var i = document.createElement("i");
+        i.className = c;
+        strip.appendChild(i);
+      });
+      b.appendChild(strip);
+      var words = document.createElement("span");
+      var name = document.createElement("span");
+      name.className = "swatch-name";
+      name.textContent = t("theme." + id, w[0]);
+      var note = document.createElement("span");
+      note.className = "swatch-note";
+      note.textContent = t("theme." + id + ".note", w[1]);
+      words.appendChild(name);
+      words.appendChild(note);
+      b.appendChild(words);
+      b.addEventListener("click", function () {
+        UI.display.setTheme(id);
+        renderSwatches();
+        var on = box.querySelector(".swatch.on");
+        if (on) on.focus();
+        saveLook({ theme: id });
+      });
+      box.appendChild(b);
+    });
+  }
+
+  // The label follows the drag; the page is drawn again when the slider is
+  // let go, because redrawing under the pointer moves the slider too.
+  function showSize(pct) {
+    $("size-range").value = String(pct);
+    $("size-value").textContent = pct + "%";
+  }
+  function setSize(pct) {
+    showSize(pct);
+    UI.display.setScale(pct / 100);
+    saveLook({ scale: pct / 100 });
+  }
+
+  function settingsOpen() { return !$("settings").hidden; }
+  function toggleSettings(on) {
+    var open = typeof on === "boolean" ? on : !settingsOpen();
+    if (open === settingsOpen()) return false;
+    $("settings").hidden = !open;
+    $("settings-btn").classList.toggle("on", open);
+    $("settings-btn").setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      renderSwatches();
+      showSize(Math.round(UI.display.scale() * 100));
+      var on2 = $("swatches").querySelector(".swatch.on");
+      if (on2) on2.focus();
+    } else if ($("settings").contains(document.activeElement)) {
+      $("settings-btn").focus();
+    }
+    return true;
+  }
+  $("settings-btn").addEventListener("click", function () { toggleSettings(); });
+  $("size-range").addEventListener("input", function () { $("size-value").textContent = this.value + "%"; });
+  $("size-range").addEventListener("change", function () { setSize(parseInt(this.value, 10)); });
+  $("size-reset").addEventListener("click", function () { setSize(100); });
+  // A click anywhere else closes it.
+  document.addEventListener("mousedown", function (e) {
+    if (!settingsOpen()) return;
+    var n = e.target;
+    while (n && n !== document) {
+      if (n.id === "settings" || n.id === "settings-btn") return;
+      n = n.parentNode;
+    }
+    toggleSettings(false);
+  });
+
   // ---------------------------------------------------------------- escape
   // Innermost first: a dialog, then the open bond, then the dashboard itself
   // through the one registered close function (Meridian's guide: resolve the
@@ -751,6 +858,7 @@
     if (e.key !== "Escape" && e.key !== "Esc") return;
     e.preventDefault();
     if (asking) { answerAsk(-1); return; }
+    if (toggleSettings(false)) return;
     if (closeDialog()) return;
     if (closeDetail()) return;
     snrom.request("close", { reason: "escape" });

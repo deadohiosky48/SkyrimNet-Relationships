@@ -55,10 +55,12 @@
            {"v":1, "kind":"notice",   "payload":{"text":"...","level":"info"|"warn"|"error"}}
            {"v":1, "kind":"opened"}   the dashboard was just shown and focused
            {"v":1, "kind":"ask", "payload":{"id":3,"title":"...","body":"...",
-                                            "buttons":["...","..."],"standalone":true}}
+                                            "buttons":["...","..."],"standalone":true,
+                                            "look":{"theme":"frost","scale":1}}}
                                       a question for the player (2.5): over the
                                       dashboard, or alone (standalone) when the
-                                      view opened only for it
+                                      view opened only for it. "look" is the
+                                      player's theme and Size, as in a snapshot
            {"v":1, "kind":"askEnd"}   the question on screen is over; take it down
          "notice" carries an answer that arrives later and belongs to no request,
          such as a seed read coming back from the LLM seconds after the re-read

@@ -32,7 +32,8 @@ namespace SNRom::Display {
         bool        found = false;            // the form id resolved to an Actor
         std::string name;                     // GetDisplayFullName()
         bool        teammate = false;         // Actor::IsPlayerTeammate()
-        bool        followerFaction = false;  // IsInFaction(CurrentFollowerFaction, Skyrim.esm 0x5C84E)
+        bool        followerFaction = false;  // GetFactionRank(CurrentFollowerFaction, Skyrim.esm 0x5C84E) >= 0
+        bool        dead = false;             // IsDead()
         bool        marriedFaction = false;   // IsInFaction(PlayerMarriedFaction, Skyrim.esm 0xC6472)
         bool        loaded = false;           // Is3DLoaded()
         bool        child = false;            // IsChild()
@@ -46,11 +47,13 @@ namespace SNRom::Display {
         std::unordered_set<std::int32_t> engaged;        // MARAS.GetNPCsByStatus("engaged")
         std::unordered_set<std::int32_t> candidates;     // MARAS.GetNPCsByStatus("candidate")
         bool                             sever = false;  // SeverActions.esp installed (SeverActionsPresent)
-        // Native_GetActiveFollowerRoster() plus Native_GetDeadTrackedFollowers():
-        // together, every tracked follower with isFollower set, which is what
-        // Native_GetIsFollower reads (SeverActionsNativeExt.psc documents the
-        // active roster as excluding the dead, and the other as exactly them).
+        // Native_GetActiveFollowerRoster(): every living tracked follower with
+        // isFollower set, which is what Native_GetIsFollower reads for the
+        // living (SeverActionsNativeExt.psc); FollowingBy never counts the dead.
         std::unordered_set<std::int32_t> severFollowers;
+        // SNRom_SABio.FollowerFrameworkMode() == 0: SeverActions leads
+        // followers, and its roster is the one answer (SNRom_Bridge.FollowingBy).
+        bool                             severLeads = false;
         bool                             kinGuard = true;  // SNRom_Decorators.KinGuardOn(), as ArmDashboard read it
     };
 
@@ -61,7 +64,11 @@ namespace SNRom::Display {
         bool         playerKin = false;     // SNRom_Decorators.IsPlayerKin
     };
 
-    // SNRom_Bridge.IsFollowing.
+    // SNRom_Bridge.FollowingBy: "severactions", "teammate", "faction", or ""
+    // for not following.
+    const char* FollowingBy(std::int32_t a_formId, const EngineFacts& a_engine, const BatchFacts& a_batch);
+
+    // SNRom_Bridge.IsFollowing: FollowingBy, not empty.
     bool Following(std::int32_t a_formId, const EngineFacts& a_engine, const BatchFacts& a_batch);
 
     // SNRom_Bridge.IsMarriedToPlayer.

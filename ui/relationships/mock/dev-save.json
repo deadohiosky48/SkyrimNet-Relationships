@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "generatedAt": 214.37,
   "calendar": { "gameDay": 214.37, "year": 201, "month": 6, "day": 28, "weekday": 5, "hour": 8.9 },
   "roster": {
@@ -9,7 +9,8 @@
   "playthrough": {
     "id": "7f3a91c2",
     "store": "SNRom_Dispositions",
-    "storeDecision": "legacy"
+    "storeDecision": "legacy",
+    "followers": { "framework": "severactions", "nff": true }
   },
   "ladder": {
     "thresholds": [
@@ -28,8 +29,8 @@
   },
   "settings": {
     "developer": false,
-    "scale": "auto",
-    "textSize": "normal"
+    "theme": "hearth",
+    "scale": 1
   },
   "crosshairTarget": {
     "formId": 1013476,
@@ -53,7 +54,8 @@
       "lastFollowingAt": 113.92,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 27.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1712,
@@ -104,7 +106,8 @@
       "lastFollowingAt": 134.88,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 34.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1631,
@@ -155,7 +158,8 @@
       "lastFollowingAt": 49.28,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 41.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1592,
@@ -257,7 +261,9 @@
       "lastFollowingAt": 214.33,
       "enrollment": {
         "by": "following",
-        "joinedAt": 192.45
+        "joinedAt": 192.45,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 18, "hour": 18, "minute": 8 }
       },
       "depth": {
         "points": 2368,
@@ -308,7 +314,8 @@
       "lastFollowingAt": 134.46,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 55.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 2034,
@@ -359,7 +366,9 @@
       "lastFollowingAt": 214.15,
       "enrollment": {
         "by": "following",
-        "joinedAt": 214.02
+        "joinedAt": 214.02,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 27, "hour": 9, "minute": 49 }
       },
       "depth": {
         "points": 21,
@@ -406,11 +415,14 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.37,
       "enrollment": {
         "by": "following",
-        "joinedAt": 212.72
+        "joinedAt": 212.72,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 26, "hour": 21, "minute": 57 }
       },
       "depth": {
         "points": 518,
@@ -461,7 +473,9 @@
       "lastFollowingAt": 214.05,
       "enrollment": {
         "by": "following",
-        "joinedAt": 213.93
+        "joinedAt": 213.93,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 27, "hour": 10, "minute": 11 }
       },
       "depth": {
         "points": 132,
@@ -512,7 +526,9 @@
       "lastFollowingAt": 214.37,
       "enrollment": {
         "by": "following",
-        "joinedAt": 214.28
+        "joinedAt": 214.28,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 27, "hour": 14, "minute": 10 }
       },
       "depth": {
         "points": 473,
@@ -563,7 +579,9 @@
       "lastFollowingAt": 171.95,
       "enrollment": {
         "by": "following",
-        "joinedAt": 171.53
+        "joinedAt": 171.53,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 10, "hour": 12, "minute": 23 }
       },
       "depth": {
         "points": 588,
@@ -614,7 +632,9 @@
       "lastFollowingAt": 171.25,
       "enrollment": {
         "by": "following",
-        "joinedAt": 153.01
+        "joinedAt": 153.01,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 3, "hour": 3, "minute": 12 }
       },
       "depth": {
         "points": 433,
@@ -665,7 +685,9 @@
       "lastFollowingAt": 208.5,
       "enrollment": {
         "by": "following",
-        "joinedAt": 178.18
+        "joinedAt": 178.18,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 13, "hour": 5, "minute": 27 }
       },
       "depth": {
         "points": 301,
@@ -712,11 +734,13 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.32,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 62.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 947,
@@ -767,7 +791,9 @@
       "lastFollowingAt": 206.16,
       "enrollment": {
         "by": "following",
-        "joinedAt": 168.17
+        "joinedAt": 168.17,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 9, "hour": 0, "minute": 58 }
       },
       "depth": {
         "points": 178,
@@ -818,7 +844,9 @@
       "lastFollowingAt": 206.1,
       "enrollment": {
         "by": "following",
-        "joinedAt": 173.02
+        "joinedAt": 173.02,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 11, "hour": 0, "minute": 9 }
       },
       "depth": {
         "points": 1703,
@@ -869,7 +897,8 @@
       "lastFollowingAt": 199.26,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 69.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 304,
@@ -971,7 +1000,8 @@
       "lastFollowingAt": 168.87,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 83.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 167,
@@ -1022,7 +1052,9 @@
       "lastFollowingAt": 209.96,
       "enrollment": {
         "by": "following",
-        "joinedAt": 195.46
+        "joinedAt": 195.46,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 20, "hour": 0, "minute": 11 }
       },
       "depth": {
         "points": 1475,
@@ -1073,7 +1105,8 @@
       "lastFollowingAt": 186.5,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 90.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 84,
@@ -1124,7 +1157,8 @@
       "lastFollowingAt": 187.2,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 97.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 277,
@@ -1226,7 +1260,8 @@
       "lastFollowingAt": 181.76,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 111.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 49,
@@ -1277,7 +1312,8 @@
       "lastFollowingAt": 161.41,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 118.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 623,
@@ -1328,7 +1364,8 @@
       "lastFollowingAt": 194.01,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 125.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 466,
@@ -1375,11 +1412,14 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
       "enrollment": {
         "by": "following",
-        "joinedAt": 169.28
+        "joinedAt": 169.28,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 9, "hour": 13, "minute": 29 }
       },
       "depth": {
         "points": 106,
@@ -1430,7 +1470,9 @@
       "lastFollowingAt": 163.33,
       "enrollment": {
         "by": "following",
-        "joinedAt": 159
+        "joinedAt": 159,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 5, "hour": 11, "minute": 25 }
       },
       "depth": {
         "points": 306,
@@ -1528,11 +1570,14 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
       "enrollment": {
         "by": "following",
-        "joinedAt": 191.75
+        "joinedAt": 191.75,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 18, "hour": 14, "minute": 26 }
       },
       "depth": {
         "points": 788,
@@ -1583,7 +1628,8 @@
       "lastFollowingAt": 93.96,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 139.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 360,
@@ -1630,11 +1676,14 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
       "enrollment": {
         "by": "following",
-        "joinedAt": 204.94
+        "joinedAt": 204.94,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 23, "hour": 21, "minute": 40 }
       },
       "depth": {
         "points": 510,
@@ -1685,7 +1734,8 @@
       "lastFollowingAt": 205.66,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 146.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 485,
@@ -1736,7 +1786,8 @@
       "lastFollowingAt": 139.59,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 23.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 51,
@@ -1838,7 +1889,9 @@
       "lastFollowingAt": 181.68,
       "enrollment": {
         "by": "following",
-        "joinedAt": 161.69
+        "joinedAt": 161.69,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 6, "hour": 15, "minute": 5 }
       },
       "depth": {
         "points": 126,
@@ -1889,7 +1942,8 @@
       "lastFollowingAt": 184.8,
       "enrollment": {
         "by": "dialogue",
-        "joinedAt": null
+        "joinedAt": 37.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1802,
@@ -1940,7 +1994,8 @@
       "lastFollowingAt": 209.02,
       "enrollment": {
         "by": "dialogue",
-        "joinedAt": null
+        "joinedAt": 44.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1283,
@@ -1991,7 +2046,8 @@
       "lastFollowingAt": 152.81,
       "enrollment": {
         "by": "dialogue",
-        "joinedAt": null
+        "joinedAt": 51.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 99,
@@ -2093,7 +2149,8 @@
       "lastFollowingAt": 144.96,
       "enrollment": {
         "by": "dialogue",
-        "joinedAt": null
+        "joinedAt": 65.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 195,
@@ -2144,7 +2201,9 @@
       "lastFollowingAt": 174.91,
       "enrollment": {
         "by": "dialogue",
-        "joinedAt": 158.28
+        "joinedAt": 158.28,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 5, "hour": 1, "minute": 58 }
       },
       "depth": {
         "points": 793,
@@ -2195,7 +2254,8 @@
       "lastFollowingAt": 86.5,
       "enrollment": {
         "by": "unknown",
-        "joinedAt": null
+        "joinedAt": 72.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 343,
@@ -2246,7 +2306,8 @@
       "lastFollowingAt": 174.97,
       "enrollment": {
         "by": "unknown",
-        "joinedAt": null
+        "joinedAt": 79.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 2868,
@@ -2348,7 +2409,8 @@
       "lastFollowingAt": 200.92,
       "enrollment": {
         "by": "unknown",
-        "joinedAt": null
+        "joinedAt": 93.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 661,
@@ -2399,7 +2461,8 @@
       "lastFollowingAt": 119.44,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 100.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1018,
@@ -2450,7 +2513,8 @@
       "lastFollowingAt": 129.85,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 107.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1040,
@@ -2552,7 +2616,9 @@
       "lastFollowingAt": 179.87,
       "enrollment": {
         "by": "following",
-        "joinedAt": 156.2
+        "joinedAt": 156.2,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 4, "hour": 6, "minute": 37 }
       },
       "depth": {
         "points": 1516,
@@ -2599,11 +2665,13 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 121.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1127,
@@ -2654,7 +2722,8 @@
       "lastFollowingAt": 174.35,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 128.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 2548,
@@ -2705,7 +2774,8 @@
       "lastFollowingAt": 106.29,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 135.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1417,
@@ -2807,7 +2877,8 @@
       "lastFollowingAt": 144.21,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 149.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1421,
@@ -2854,11 +2925,13 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.35,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 26.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 675,
@@ -2909,7 +2982,8 @@
       "lastFollowingAt": 213.93,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 33.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1386,
@@ -3011,7 +3085,8 @@
       "lastFollowingAt": 96.99,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 47.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 2733,
@@ -3062,7 +3137,8 @@
       "lastFollowingAt": 173.91,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 54.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 2895,
@@ -3109,11 +3185,13 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 61.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 857,
@@ -3215,7 +3293,8 @@
       "lastFollowingAt": 110.62,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 75.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 177,
@@ -3262,11 +3341,13 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.33,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 82.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 957,
@@ -3317,7 +3398,9 @@
       "lastFollowingAt": 179.5,
       "enrollment": {
         "by": "following",
-        "joinedAt": 176.15
+        "joinedAt": 176.15,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 12, "hour": 6, "minute": 45 }
       },
       "depth": {
         "points": 653,
@@ -3368,7 +3451,8 @@
       "lastFollowingAt": 204.41,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 89.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 379,
@@ -3470,7 +3554,9 @@
       "lastFollowingAt": 201.93,
       "enrollment": {
         "by": "following",
-        "joinedAt": 158.99
+        "joinedAt": 158.99,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 5, "hour": 10, "minute": 38 }
       },
       "depth": {
         "points": 83,
@@ -3521,7 +3607,8 @@
       "lastFollowingAt": 148.41,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 103.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 145,
@@ -3572,7 +3659,9 @@
       "lastFollowingAt": 174.41,
       "enrollment": {
         "by": "following",
-        "joinedAt": 159.28
+        "joinedAt": 159.28,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 5, "hour": 14, "minute": 2 }
       },
       "depth": {
         "points": 822,
@@ -3623,7 +3712,9 @@
       "lastFollowingAt": 173.98,
       "enrollment": {
         "by": "following",
-        "joinedAt": 151.8
+        "joinedAt": 151.8,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 2, "hour": 14, "minute": 50 }
       },
       "depth": {
         "points": 720,
@@ -3674,7 +3765,8 @@
       "lastFollowingAt": 205.05,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 110.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 2697,
@@ -3725,7 +3817,8 @@
       "lastFollowingAt": 145.53,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 117.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1344,
@@ -3776,7 +3869,9 @@
       "lastFollowingAt": 201.89,
       "enrollment": {
         "by": "following",
-        "joinedAt": 196.94
+        "joinedAt": 196.94,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 20, "hour": 16, "minute": 48 }
       },
       "depth": {
         "points": 1421,
@@ -3827,7 +3922,9 @@
       "lastFollowingAt": 162.57,
       "enrollment": {
         "by": "following",
-        "joinedAt": 160.83
+        "joinedAt": 160.83,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 6, "hour": 6, "minute": 46 }
       },
       "depth": {
         "points": 1257,
@@ -3929,7 +4026,8 @@
       "lastFollowingAt": 157.84,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 131.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1384,
@@ -3980,7 +4078,8 @@
       "lastFollowingAt": 59.11,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 138.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 372,
@@ -4031,7 +4130,8 @@
       "lastFollowingAt": 190.11,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 145.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 503,
@@ -4129,11 +4229,14 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.34,
       "enrollment": {
         "by": "following",
-        "joinedAt": 176.06
+        "joinedAt": 176.06,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 12, "hour": 4, "minute": 35 }
       },
       "depth": {
         "points": 1446,
@@ -4184,7 +4287,9 @@
       "lastFollowingAt": 197.84,
       "enrollment": {
         "by": "following",
-        "joinedAt": 188.77
+        "joinedAt": 188.77,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 17, "hour": 7, "minute": 13 }
       },
       "depth": {
         "points": 1233,
@@ -4235,7 +4340,9 @@
       "lastFollowingAt": 196.04,
       "enrollment": {
         "by": "following",
-        "joinedAt": 190.93
+        "joinedAt": 190.93,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 18, "hour": 4, "minute": 34 }
       },
       "depth": {
         "points": 1222,
@@ -4286,7 +4393,8 @@
       "lastFollowingAt": 136.58,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 29.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 705,
@@ -4337,7 +4445,8 @@
       "lastFollowingAt": 130.11,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 36.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 979,
@@ -4388,7 +4497,8 @@
       "lastFollowingAt": 152.47,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 43.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1385,
@@ -4490,7 +4600,9 @@
       "lastFollowingAt": 214.19,
       "enrollment": {
         "by": "following",
-        "joinedAt": 160.25
+        "joinedAt": 160.25,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 5, "hour": 22, "minute": 40 }
       },
       "depth": {
         "points": 1791,
@@ -4537,11 +4649,14 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.37,
       "enrollment": {
         "by": "following",
-        "joinedAt": 151.57
+        "joinedAt": 151.57,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 2, "hour": 11, "minute": 57 }
       },
       "depth": {
         "points": 357,
@@ -4592,7 +4707,8 @@
       "lastFollowingAt": 29.97,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 57.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1339,
@@ -4643,7 +4759,8 @@
       "lastFollowingAt": 70.61,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 64.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1810,
@@ -4694,7 +4811,8 @@
       "lastFollowingAt": 117.96,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 71.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1023,
@@ -4792,11 +4910,14 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": false,
       "lastFollowingAt": 214.32,
       "enrollment": {
         "by": "following",
-        "joinedAt": 192.02
+        "joinedAt": 192.02,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 18, "hour": 16, "minute": 53 }
       },
       "depth": {
         "points": 2510,
@@ -4847,7 +4968,8 @@
       "lastFollowingAt": 82.36,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 85.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 632,
@@ -4898,7 +5020,9 @@
       "lastFollowingAt": 203.85,
       "enrollment": {
         "by": "following",
-        "joinedAt": 203.14
+        "joinedAt": 203.14,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 23, "hour": 4, "minute": 15 }
       },
       "depth": {
         "points": 1942,
@@ -4949,7 +5073,8 @@
       "lastFollowingAt": 167.94,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 92.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1127,
@@ -5000,7 +5125,8 @@
       "lastFollowingAt": 142,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 99.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1180,
@@ -5102,7 +5228,8 @@
       "lastFollowingAt": 205.73,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 113.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1999,
@@ -5153,7 +5280,8 @@
       "lastFollowingAt": 101.16,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 120.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 970,
@@ -5200,11 +5328,13 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.33,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 127.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1942,
@@ -5251,6 +5381,7 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
       "enrollment": {
@@ -5306,7 +5437,9 @@
       "lastFollowingAt": 195.08,
       "enrollment": {
         "by": "following",
-        "joinedAt": 165.84
+        "joinedAt": 165.84,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 8, "hour": 6, "minute": 47 }
       },
       "depth": {
         "points": 1446,
@@ -5357,7 +5490,9 @@
       "lastFollowingAt": 183.26,
       "enrollment": {
         "by": "following",
-        "joinedAt": 166.64
+        "joinedAt": 166.64,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 8, "hour": 10, "minute": 5 }
       },
       "depth": {
         "points": 1890,
@@ -5408,7 +5543,9 @@
       "lastFollowingAt": 166.62,
       "enrollment": {
         "by": "following",
-        "joinedAt": 152.87
+        "joinedAt": 152.87,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 2, "hour": 22, "minute": 31 }
       },
       "depth": {
         "points": 2525,
@@ -5489,7 +5626,8 @@
       "lastFollowingAt": 198.48,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 141.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 2699,
@@ -5547,11 +5685,14 @@
         "isPlayer": true
       },
       "following": true,
+      "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.37,
       "enrollment": {
         "by": "following",
-        "joinedAt": 181.92
+        "joinedAt": 181.92,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 14, "hour": 14, "minute": 0 }
       },
       "depth": {
         "points": 2633,
@@ -5584,6 +5725,18 @@
         "limit": "Fenwick will not be kept as someone's second choice.",
         "address": "Your name, softly.",
         "playerSays": ""
+      },
+      "marriage": {
+        "state": "married",
+        "previous": "none",
+        "since": 190.6,
+        "weddingDay": 190.6,
+        "eloped": false,
+        "officiant": "",
+        "why": "married outside Relationships",
+        "outside": true,
+        "ringFromPlayer": "",
+        "ringToPlayer": ""
       }
     },
     {
@@ -5602,7 +5755,8 @@
       "lastFollowingAt": 184.92,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 148.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 2836,
@@ -5653,7 +5807,9 @@
       "lastFollowingAt": 202.35,
       "enrollment": {
         "by": "following",
-        "joinedAt": 165.09
+        "joinedAt": 165.09,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 7, "hour": 21, "minute": 3 }
       },
       "depth": {
         "points": 2436,
@@ -5704,7 +5860,8 @@
       "lastFollowingAt": 175.57,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 25.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 2647,
@@ -5806,7 +5963,9 @@
       "lastFollowingAt": 210.4,
       "enrollment": {
         "by": "following",
-        "joinedAt": 203.77
+        "joinedAt": 203.77,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 23, "hour": 9, "minute": 0 }
       },
       "depth": {
         "points": 2441,
@@ -5857,7 +6016,8 @@
       "lastFollowingAt": 125.23,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 39.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 2767,
@@ -5908,7 +6068,8 @@
       "lastFollowingAt": 182.92,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 46.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1288,
@@ -5959,7 +6120,8 @@
       "lastFollowingAt": 46.36,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 53.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1676,
@@ -6061,7 +6223,8 @@
       "lastFollowingAt": 202.68,
       "enrollment": {
         "by": "following",
-        "joinedAt": null
+        "joinedAt": 67.25,
+        "joinedEstimated": true
       },
       "depth": {
         "points": 1366,
@@ -6112,7 +6275,9 @@
       "lastFollowingAt": 196.6,
       "enrollment": {
         "by": "following",
-        "joinedAt": 161.84
+        "joinedAt": 161.84,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 6, "hour": 15, "minute": 5 }
       },
       "depth": {
         "points": 1137,
@@ -6163,7 +6328,9 @@
       "lastFollowingAt": 201.13,
       "enrollment": {
         "by": "following",
-        "joinedAt": 198.5
+        "joinedAt": 198.5,
+        "joinedEstimated": false,
+        "joinedReal": { "year": 2026, "month": 9, "day": 21, "hour": 7, "minute": 39 }
       },
       "depth": {
         "points": 637,

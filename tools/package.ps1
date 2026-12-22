@@ -106,6 +106,29 @@ try {
     # the build output alone; only what ships is rewritten.
     & (Join-Path $PSScriptRoot 'sanitize-pex.ps1') -Path (Join-Path $stage 'Scripts') -Recurse
 
+    # A word of ours in the game's own spelling's place breaks its lightning.
+    & (Join-Path $PSScriptRoot 'check-pex-words.ps1') -Path (Join-Path $stage 'Scripts')
+
+    # THE READ API'S HEADER IS THE PUBLISHED ONE (2.7). The copy under
+    # ContractRoot (local.settings.ps1) is what other mods build against;
+    # ours under native\include must match it byte for byte, line endings aside, or another mod builds against a
+    # header this DLL does not serve.
+    $apiHeader = Join-Path $repo 'native\include\SkyrimNetRelationships\SNRelationships_API.h'
+    $contractRoot = $localCfg.ContractRoot
+    $contractNote = 'not checked (ContractRoot not set in local.settings.ps1)'
+    if ($contractRoot) {
+        $contractHeader = Join-Path $contractRoot 'include\SNRelationships_API.h'
+        if (-not (Test-Path $contractHeader)) { throw "ContractRoot has no include\SNRelationships_API.h" }
+        $ours = (Get-Content -Raw $apiHeader) -replace "`r`n", "`n"
+        $theirs = (Get-Content -Raw $contractHeader) -replace "`r`n", "`n"
+        if ($ours -ne $theirs) {
+            throw "native\include\SkyrimNetRelationships\SNRelationships_API.h differs from the published copy under ContractRoot. Change that one first, then copy it here."
+        }
+        $contractNote = 'matches the published copy'
+    } else {
+        Write-Host "  The API header was not compared with a published copy: set ContractRoot in tools\local.settings.ps1." -ForegroundColor Yellow
+    }
+
     # --- 3. prompts, triggers, manifest -------------------------------------
     # settings.yaml is deliberately NOT here. SkyrimNet writes it from the
     # manifest on first run, so shipping ours would overwrite an upgrader's
@@ -647,6 +670,7 @@ One difference: SeverActions recognises Relationships by the .esl name when it s
     Write-Host "  Scripts   $($pex.Count) compiled"
     Write-Host "  Dashboard $dashNote"
     Write-Host "  Contrib.  $contribNote"
+    Write-Host "  API hdr.  $contractNote"
     Write-Host "  Size      $size KB"
     Write-Host "  Paths     clean - no absolute paths in any shipped file, the DLL included"
     Write-Host "  Identity  clean - no build machine username or hostname, .pex headers and the DLL included"

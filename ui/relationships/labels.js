@@ -339,6 +339,23 @@
 
   function isFamily(b) { return kinWord(b) !== ""; }
 
+  // A real date and time from the DLL's local parts ({ year, month 1-12,
+  // day, hour, minute }; Model.cpp, LocalTime), in the page's language where
+  // the browser can word it, else "2026-12-20 10:46". Null for none.
+  function realTime(p) {
+    if (!p || typeof p.year !== "number") return null;
+    function two(n) { return (n < 10 ? "0" : "") + n; }
+    var plain = p.year + "-" + two(p.month) + "-" + two(p.day) + " " + two(p.hour) + ":" + two(p.minute);
+    try {
+      var d = new Date(p.year, p.month - 1, p.day, p.hour, p.minute);
+      var lang = document.documentElement.getAttribute("lang") || "en";
+      var words = d.toLocaleString(lang, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      return words && words !== "Invalid Date" ? words : plain;
+    } catch (e) {
+      return plain;
+    }
+  }
+
   function daysAgo(then, now) {
     var d = Math.floor(now - then);
     if (d <= 0) return t("time.today", "today");
@@ -375,6 +392,7 @@
     number: number,
     gameDay: gameDay,
     daysAgo: daysAgo,
+    realTime: realTime,
     kinWord: kinWord,
     isFamily: isFamily,
     daysAhead: daysAhead,

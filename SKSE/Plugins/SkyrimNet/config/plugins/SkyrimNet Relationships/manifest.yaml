@@ -154,6 +154,24 @@ schema:
       defaultValue: true
       category: "Weddings"
 
+    # What the player's spouses call one another (2.7; the author,
+    # 2026-12-13: the player's choice, "sister-wife" or anything else). Read
+    # by the DLL from this file (Settings.cpp); 0330 says it to each spouse,
+    # and a guest list may name them by it (Family::Relatives).
+    - name: "Your Spouses Call Each Other"
+      path: "coSpouseTerm"
+      type: "string"
+      description: "With more than one spouse, the word your spouses use for one another, such as sister-wife, co-wife, brother-husband or co-spouse. Each spouse is told that your other spouses are their this, and you can name them by it when you invite wedding guests. Leave it empty for no special word. Default: empty."
+      defaultValue: ""
+      category: "Weddings"
+
+    - name: "Your Spouses Call Each Other (Plural)"
+      path: "coSpouseTermPlural"
+      type: "string"
+      description: "The same word for more than one, such as sister-wives. Leave it empty to add an s to the word above. Default: empty."
+      defaultValue: ""
+      category: "Weddings"
+
     - name: "Let Personalities Change Over Time"
       path: "driftEnabled"
       type: "bool"
@@ -380,7 +398,7 @@ schema:
     - name: "Choose Other Bio Blocks"
       path: "bioBlocksOthers"
       type: "bool"
-      description: "When the LLM writes someone's character, it may also choose a few of the other bio blocks in your SeverActions library - Adventuring Behavior first, then Sexual Behavior, Sexual Kinks, Dislikes, Religion, Phobias and Sexual Dislikes, Vices and addictions more rarely still, and a Cognitive Level block only for someone of below-average wit or schooling. Usually four to six, never more than six, and only what their character supports. It also chooses from this mod's own Arousal blocks: an Appetite for most people, and a few of what stirs and cools them where their character shows it. Never in a tab where you have put a block yourself, and one you take off stays off. Characters already written get theirs the next time they are re-read. Needs SeverActions 4.3.0 or newer and Assign Relationships Bio Blocks. Default: on."
+      description: "When the LLM writes someone's character, it may also choose a few of the other bio blocks in your SeverActions library - Adventuring Behavior first, then Sexual Behavior, Sexual Kinks, Dislikes, Religion, Phobias and Sexual Dislikes, Vices and addictions more rarely still, and a Cognitive Level block only for someone of below-average wit or schooling. No set number: only what their character would show in ordinary life, so a richly written person may get many and a thinly written one few or none. It also chooses from this mod's own Arousal blocks: an Appetite for most people, and a few of what stirs and cools them where their character shows it. Never in a tab where you have put a block yourself, and one you take off stays off. Characters already written get theirs the next time they are re-read. Needs SeverActions 4.3.0 or newer and Assign Relationships Bio Blocks. Default: on."
       defaultValue: true
       category: "Enrollment"
 
@@ -503,38 +521,10 @@ schema:
       defaultValue: false
       category: "Dashboard"
 
-    # Two selects, so they reach Papyrus and settings.yaml as the option's name.
-    # The DLL reads those names with one table (Settings::ScaleFromName and
-    # TextSizeFromName in native/src/Settings.cpp), for both the name Papyrus
-    # hands over at bootstrap and the one its settings watcher reads; change an
-    # option here and that table must follow.
-    - name: "Dashboard Scale"
-      path: "dashboardScale"
-      type: "select"
-      description: "How big the Relationships dashboard is drawn: everything in it, text and spacing alike. Auto sizes it to your screen's height, so it looks the same at 1080p, 1440p or 4K (1440p draws it at about 133%). Pick a fixed size if Auto is too small or too large for you. A change applies the next time you open the dashboard, no reload needed. Default: Auto."
-      defaultValue: "Auto"
-      options:
-        - Auto
-        - 75%
-        - 90%
-        - 100%
-        - 110%
-        - 125%
-        - 150%
-        - 175%
-        - 200%
-      category: "Dashboard"
-
-    - name: "Dashboard Text Size"
-      path: "dashboardTextSize"
-      type: "select"
-      description: "Makes the dashboard's text larger without making its spacing larger, on top of Dashboard Scale. A change applies the next time you open the dashboard, no reload needed. Default: Normal."
-      defaultValue: "Normal"
-      options:
-        - Normal
-        - Large
-        - Larger
-      category: "Dashboard"
+    # Dashboard Scale and Dashboard Text Size were here until 2.7. The look now
+    # lives in the dashboard's own settings (its gear button: theme and Size),
+    # kept by the DLL in dashboard.json (native/src/UiPrefs.h). The DLL still
+    # reads dashboardScale and dashboardTextSize once, to carry them over.
 
     # ── Logging ──────────────────────────────────────────────────────────────
     # The ledger is deliberately NOT governed by log level. Balance analysis

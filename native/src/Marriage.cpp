@@ -6,6 +6,8 @@
 
 #include <atomic>
 
+#include "Api.h"
+#include "Divorce.h"
 #include "Model.h"
 #include "Rings.h"
 
@@ -142,6 +144,7 @@ namespace SNRom::Marriage {
                 }
                 SyncFaction(a_formId, a_to);
                 Rings::UpdateSpouseHere();   // a new spouse here, or one gone
+                Api::FamilyChanged();        // spouses and in-laws (API v2)
             });
         }
 
@@ -185,6 +188,12 @@ namespace SNRom::Marriage {
         const std::scoped_lock lock{ g_lock };
         const auto it = g_records.find(static_cast<std::uint32_t>(a_formId));
         return it == g_records.end() ? State::kNone : it->second.state;
+    }
+
+    float Since(std::int32_t a_formId) {
+        const std::scoped_lock lock{ g_lock };
+        const auto it = g_records.find(static_cast<std::uint32_t>(a_formId));
+        return it == g_records.end() ? 0.0f : it->second.since;
     }
 
     bool Married(std::int32_t a_formId) {
@@ -245,6 +254,9 @@ namespace SNRom::Marriage {
         }
         SKSE::log::info("Marriage: {:08X} {} -> {}{}: {}", static_cast<std::uint32_t>(a_formId), Name(from), Name(a_to),
                         a_force ? " (forced)" : "", a_why);
+        if (a_to == State::kMarried && from != State::kSeparated) {
+            Divorce::NewMarriage(a_formId);
+        }
         Announce(a_formId, a_to);
         return true;
     }

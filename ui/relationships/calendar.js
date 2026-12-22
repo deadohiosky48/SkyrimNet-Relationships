@@ -105,6 +105,35 @@
       if (c.otherParent) text += " " + t("cal.withParent", "(with {0})", c.otherParent);
       add(b.day, "birthday", text);
     });
+    // JOINING ANNIVERSARIES (2.7; the author, 2026-12-20): the day each
+    // joined the roster, every year after, and the day itself in its own
+    // year. One line per day and year, naming everyone who joined then, so a
+    // day the whole party signed on is one line, not twenty. An estimate (a
+    // bond from before join dates were kept) says "about".
+    var joins = {};
+    (snap.bonds || []).forEach(function (b) {
+      var e = b.enrollment;
+      if (!e || typeof e.joinedAt !== "number") return;
+      var d = dateOfGameDay(now, e.joinedAt);
+      if (d.month !== month || year < d.year) return;
+      var key = d.day + "|" + (year - d.year) + "|" + (e.joinedEstimated ? 1 : 0);
+      (joins[key] = joins[key] || { day: d.day, years: year - d.year, about: !!e.joinedEstimated, names: [] })
+        .names.push(b.subject.name);
+    });
+    Object.keys(joins).forEach(function (k) {
+      var j = joins[k];
+      j.names.sort();
+      var who = j.names.length < 2 ? j.names.join("") :
+        t("list.and", "{0} and {1}", j.names.slice(0, -1).join(", "), j.names[j.names.length - 1]);
+      var text = j.years === 0 ?
+        (j.about ? t("cal.joinedAbout", "About when {0} joined you", who) : t("cal.joined", "{0} joined you", who)) :
+        j.years === 1 ?
+        (j.about ? t("cal.joinedYearAbout", "About a year since {0} joined you", who) :
+          t("cal.joinedYear", "A year since {0} joined you", who)) :
+        (j.about ? t("cal.joinedYearsAbout", "About {0} years since {1} joined you", j.years, who) :
+          t("cal.joinedYears", "{0} years since {1} joined you", j.years, who));
+      add(j.day, "joined", text);
+    });
     (snap.bonds || []).forEach(function (b) {
       var m = b.marriage;
       if (!m) return;
@@ -118,6 +147,7 @@
             (when ? " " + when : "") + (m.plan.place ? ", " + t("cal.at", "at {0}", m.plan.place) : ""));
         }
       }
+      // (Joining anniversaries are gathered below, a line per day.)
       // Anniversaries of a marriage, every year after the first.
       if ((m.state === "married" || m.state === "separated") && m.weddingDay) {
         var d = dateOfGameDay(now, m.weddingDay);
@@ -219,13 +249,15 @@
     return root;
   }
 
-  // A game day in words, as the calendar says it: "Loredas, 4 Sun's Height".
-  // Null without a calendar in the snapshot.
-  function dateWords(snap, gameDay) {
+  // A game day in words, as the calendar says it: "Loredas, 4 Sun's Height",
+  // and with withYear "Loredas, 4 Sun's Height, 4E 201". Null without a
+  // calendar in the snapshot.
+  function dateWords(snap, gameDay, withYear) {
     var now = today(snap);
     if (!now) return null;
     var d = dateOfGameDay(now, gameDay);
-    return weekdayNames()[weekdayOf(now, d.year, d.month, d.day)] + ", " + d.day + " " + monthNames()[d.month];
+    return weekdayNames()[weekdayOf(now, d.year, d.month, d.day)] + ", " + d.day + " " + monthNames()[d.month] +
+      (withYear ? ", 4E " + d.year : "");
   }
 
   UI.calendar = { build: build, dateOfGameDay: dateOfGameDay, today: today, dateWords: dateWords, hourWords: hourWords };

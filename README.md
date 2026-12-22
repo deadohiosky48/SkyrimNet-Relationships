@@ -8,12 +8,12 @@ Everyone you get close to forms their own opinion of you — and it changes.
 
 ---
 
-> ### 2.5: marriage, and weddings worth having
+> ### 2.7: a marriage can end, too
 >
-> Relationships now runs marriage itself: the proposal, the engagement and its
-> ring, a wedding you plan in conversation, and a ceremony spoken by the people
-> in it. It needs SkyrimNet **Beta 28 or newer**. Using MARAS? Read **Moving
-> from MARAS** below before you play: your marriages come with you.
+> Separate, make up, or ask a jarl or a priest for a divorce, and be told no.
+> It needs SkyrimNet **1.4 or newer**: update SkyrimNet first. Using MARAS?
+> Read **Moving from MARAS** below before you play: your marriages come with
+> you.
 
 ---
 
@@ -164,7 +164,13 @@ part of it. Two people who are already lovers discussing a future, and meaning
 it, is one of the largest things that can happen between them — so it moves the
 bond like one, and it is often what carries them the last of the way.
 
-## Marriage and weddings
+**Big promises wait for the bond.** Agreeing to be yours means less from someone
+you met last week. Before Confidant, even the finest words move a bond like a
+good conversation, not like a turning point. Someone possessive takes longest:
+if you already have partners, they need to be close to you, and to have known
+you for two weeks, before agreeing to be one of several truly counts.
+
+## Marriage, weddings and divorce
 
 From 2.5 Relationships runs marriage itself. No other marriage mod is needed.
 Walked through step by step, with pictures:
@@ -215,7 +221,10 @@ Wedding Kiss** off to keep the camera where it is at the altar.
 
 **One spouse, unless you choose otherwise.** In Skyrim one spouse is the rule.
 Turn on **Marry More Than One Spouse** in the settings to marry again while
-married. Turning it off never undoes a marriage you have.
+married. Turning it off never undoes a marriage you have. If your spouses have a
+word for one another, such as sister-wife or co-spouse, set it under **Your
+Spouses Call Each Other**: they use it, and you can invite them to a wedding by
+it.
 
 **Already married the old way? It counts.** Someone you married at the Temple
 of Mara before installing, or through another mod that marries the way Skyrim
@@ -231,7 +240,9 @@ mod's way, and everything else about your bond goes on. When their mod marries
 you and the game records it, the marriage is on their card.
 
 **And the rest of a marriage.** The dashboard's calendar keeps your wedding days,
-anniversaries, the birthdays of your children and Skyrim's festivals. Each card
+anniversaries, the birthdays of your children, the day each person joined you
+and Skyrim's festivals. Your spouse knows your anniversary when it comes round.
+Each card
 shows family: parents, children, adopted or born, and who they had them with.
 The **family tree**, from the top of the dashboard, draws your spouses, former
 and late, the other parents of your children, and the children of all of them,
@@ -239,7 +250,27 @@ a branch at a time; with SkyrimNet Kinship installed, its children are there
 too. Beside each partner stands their own family as the game knows it: their
 parents and grandparents, their brothers and sisters, and their children, your
 children's aunts, uncles and cousins. Sleep near any of your spouses, not only the first, and you wake with
-Lover's Comfort. A marriage that ended where the game never saw it can be
+Lover's Comfort.
+
+**When it isn't working.** Either of you can say so, and nothing happens by
+itself: whenever a separation or a divorce comes up between you, the game asks
+you who said it, and *neither of us* records nothing.
+
+- **Separate**, and you live apart but are still married. You can make up at
+  any time.
+- **Ask for a divorce**, and your spouse agrees or refuses. Wanting one is not
+  getting one: a jarl, a priest or a priestess has to grant it.
+- **Petition one**, with or without your spouse there. They may ask what
+  happened first; once you have answered, they grant it, refuse it, or put it
+  off for some days. Whom you ask matters. A jarl who loves you, a priest who
+  hardly knows you and your spouse's own mother will not see it the same way,
+  and each knows only what they have been told or have heard. It helps when you
+  both want it, and so does being somebody in Skyrim.
+- **Refuse a spouse who wants out**, and after a few days they may go to a jarl
+  themselves.
+
+A divorce ends the romance as well as the marriage, and they will not marry you
+again for thirty days. A marriage that ended where the game never saw it can be
 recorded as a divorce from the card.
 
 **Getting the most out of it.** What this mod reads about the people you know,
@@ -252,14 +283,18 @@ are installing mid-playthrough with companions who already have history:
 Bind the **Dashboard Hotkey** (under *Dashboard* in the settings panel) and press
 it anywhere. You see everyone you have a bond with: how deep it runs, whether
 you are married or they are a marriage candidate, and the last thing that moved
-each bond, right under their name. Open someone for their full card — who they
-are, what they want, what they refuse, and the last several things that brought
-you closer or pushed you apart.
+each bond, right under their name. Open someone for their full card. **About them** says who
+they are, what they want, what they refuse, and the last several things that
+brought you closer or pushed you apart. **Actions** is what you can do about
+them: write your history together, make them forget a wrong name for you,
+divorce, remove them from the roster.
 
 If someone not yet enrolled was under your crosshair when you opened it, the
-dashboard offers to **enroll** them. Each card also carries the repairs —
-re-read their standing, re-author their character, correct one trait, remove
-them from the roster — so none of them needs a key or the console.
+dashboard offers to **enroll** them.
+
+The gear in the corner sets the dashboard's **theme** and **size**: six
+themes, the same as Kinship's, one of them light. The dashboard keeps your
+choice for every save.
 
 Removing someone also offers to block their **factions**, so nobody else from
 them is enrolled automatically: a guard post, a bandit camp, a follower mod's
@@ -269,12 +304,14 @@ it can be allowed again.
 
 **Developer view** (a setting, off by default) shows what characters have not
 said aloud — feelings they have not spoken, a question they are waiting to ask,
-points held back until you answer — and adds a few developer tools. The
-dashboard is written to be played without it.
+points held back until you answer. It also adds a **Developer** tab to each
+card, with the repairs (re-read their standing, re-author their character,
+correct one trait) and a few developer tools. The re-read and the re-author
+are on hotkeys too, so you never need the developer view to play.
 
-Press Escape to close it. The dashboard needs Meridian UI, Magelight UI or
-Prisma UI. Magelight comes with SeverActions 4.x, so you may have it already.
-With more than one installed it uses Meridian, then Magelight, then Prisma -
+Press Escape to close it. The dashboard needs Magelight UI, Meridian UI or
+Prisma UI. SkyrimNet itself uses Magelight, so you almost certainly have it.
+With more than one installed it uses Magelight, then Meridian, then Prisma -
 and in Skyrim VR, where Meridian does not run, Magelight, then Prisma. The
 same view asks you every question the mod has for you - where the two of you
 stand, whether you are engaged, which ring - so one of them is required.
@@ -304,12 +341,12 @@ fires, modifier or not. Pick keys nothing else in your load order uses.
 
 | | |
 |---|---|
-| [SkyrimNet](https://github.com/MinLL/SkyrimNet-GamePlugin) | required — **Beta 28 (0.28.0) or newer**. Checked through Beta 29.2 |
+| [SkyrimNet](https://github.com/MinLL/SkyrimNet-GamePlugin) | required — **1.4 or newer**. Checked through 1.4.2 |
 | SKSE64 | required |
 | [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444) | required — for the included SkyrimNetRelationships.dll |
 | PapyrusUtil SE | required — StorageUtil, JsonUtil, MiscUtil |
 | [powerofthree's Papyrus Extender](https://www.nexusmods.com/skyrimspecialedition/mods/22854) | required — the marriage gate uses it to hold a keyword on someone. Most load orders already have it |
-| Meridian UI 1.5.0 or newer, Magelight UI 0.30.5 or newer (comes with SeverActions 4.2.0), or Prisma UI 1.5.1 or newer | required, any one of them — the dashboard, and every question the mod asks you. In Skyrim VR, Magelight UI or Prisma UI |
+| Magelight UI 0.30.5 or newer (SkyrimNet uses it, so you likely have it), Meridian UI 1.5.0 or newer, or Prisma UI 1.5.1 or newer | required, any one of them — the dashboard, and every question the mod asks you. In Skyrim VR, Magelight UI or Prisma UI |
 | An LLM backend SkyrimNet can reach | required — local or hosted |
 
 The included **SkyrimNetRelationships.dll** is required from 2.0: it runs the
@@ -323,7 +360,7 @@ inert; nothing errors and no prompt breaks.
 
 | | adds |
 |---|---|
-| SeverActions | follower detection, including for companions you already know. From **3.9.11** it detects this mod and steps its own Intimacy & Consent section aside, so nobody is handed two ideas of how receptive they are. From **4.0.1** everyone you enroll gets this mod's Relationships bio blocks, chosen from their character - see *Bio blocks* below. At a wedding, your betrothed's chosen clothes are kept as a SeverActions outfit, and guests travel to the place on their own; without it they wear what they wear, and you bring the guests |
+| SeverActions | follower detection, including for companions you already know: while SeverActions leads your followers, its roster decides who is following you. From **3.9.11** it detects this mod and steps its own Intimacy & Consent section aside, so nobody is handed two ideas of how receptive they are. From **4.0.1** everyone you enroll gets this mod's Relationships bio blocks, chosen from their character - see *Bio blocks* below. At a wedding, your betrothed's chosen clothes are kept as a SeverActions outfit, and guests travel to the place on their own; without it they wear what they wear, and you bring the guests. From **4.9.2** it also leaves your guests alone until the celebration is over |
 | OStim Community Resource | physical attraction as an input, for characters whose disposition allows it to matter |
 | Body Language | your looks as an input to attraction: each person judges your body's description against their own tastes. See **Attraction Source** in the settings |
 | OStimNet, or Baka's kiss animations through SkyrimNet | the wedding kiss played, and painted |
@@ -359,6 +396,33 @@ Installing by hand: copy `00 Core` and one of `10 Plugin as ESL` or
 `11 Plugin as ESP` over your `Data` folder.
 
 Settings appear in SkyrimNet's plugin panel under **SkyrimNet Relationships**.
+
+## Upgrading from 2.6.1
+
+**Update SkyrimNet to 1.4 or newer first.** Then install over 2.6.1 with
+Replace, restart the game and load your save: bonds, histories, marriages and
+characters carry over.
+
+- **Sparks and other lightning spells have their bolts back.** Every version
+  from 2.0.0 to 2.6.1 could leave them invisible. If yours still are after a
+  full restart, another mod is doing the same thing.
+- **The dashboard's size moved.** *Dashboard Scale* and *Dashboard Text Size*
+  have left the settings page for the gear in the dashboard's corner, beside
+  the themes. The size you had is carried over.
+- **The day someone joined you** is kept from now on. For people already on
+  your roster it is an estimate, the earliest day anything remembers of them,
+  and their card says so.
+
+Two settings are new, both empty by default. SkyrimNet does not add new
+settings to a `settings.yaml` that already exists, so to be able to set them,
+add these lines to
+`SKSE\Plugins\SkyrimNet\config\plugins\SkyrimNet Relationships\settings.yaml`
+while the game is closed:
+
+```yaml
+coSpouseTerm: ""
+coSpouseTermPlural: ""
+```
 
 ## Upgrading from 2.6.0
 
@@ -590,9 +654,10 @@ likely *Slow to Kindle* than *Easily Stirred*.
 someone's character also picks a few blocks from the rest of your library:
 Adventuring Behavior first, then Sexual Behavior and Kinks, and Dislikes,
 Religion, Phobias, Sexual Dislikes and Vices only when their character clearly
-shows it. Cognitive Level is only for someone a bit slow or unschooled. Usually
-four to six, never more than six, plus an Appetite and a few Stirred By and
-Cooled By from our Arousal library. Same rules as ours: never in a tab where
+shows it. Cognitive Level is only for someone a bit slow or unschooled. There's
+no set number: someone richly written may get many, someone thinly written few
+or none, because every block is read in every conversation they have. Plus an
+Appetite and a few Stirred By and Cooled By from our Arousal library. Same rules as ours: never in a tab where
 you've put something yourself, and anything you take off stays off. People
 already written get theirs the next time they're re-authored. Turn it off with
 **Choose Other Bio Blocks** under *Enrollment*.
@@ -662,14 +727,16 @@ entries work, since this mod leans on them harder than on anything else.
 **Released.** Enrollment, authoring, conversational scoring, the romantic gate,
 disposition drift, the consent prompt and the dashboard are all built and
 confirmed in live play across more than a hundred characters. Marriage and
-weddings are new in 2.5, and confirmed in play from the proposal to the
-reception.
+weddings came in 2.5, and are confirmed in play from the proposal to the
+reception. Separation and divorce are new in 2.7.
 
 Known limitations, honestly:
 
 - **Marrying more than once is a setting, for now.** A quest to earn Mara's
   exception may come in a later release; until then, **Marry More Than One
   Spouse** stands in for it.
+- **A divorce settles only the marriage, for now.** Who keeps the house, where
+  the children live and what anyone is owed are left to the two of you.
 - **The painter frames what it can.** A wall or foliage close by can stand
   between the camera and the two of you, and in a kiss one face can be turned
   from it. Sit again for another; the card keeps the newest.
@@ -677,7 +744,6 @@ Known limitations, honestly:
   recorded by the model choosing actions, with a second reading of the
   conversation behind it, and once in a while something is still missed.
   Change it by hand on your betrothed's card.
-
 - **No likes or dislikes, for now.** 2.0 removed Romantasy's, which were built on
   game statistics. They return in a later update, written in the mod's own terms
   and able to change over time.
@@ -724,8 +790,12 @@ means and which pace would match it.
 Library are installed for your game version, and that the DLL is in
 `Data\SKSE\Plugins\`.
 
-**"SkyrimNet is not loading Relationships' content."** 2.5 needs SkyrimNet Beta
-28 or newer. On a supported beta, reinstalling this mod is the usual fix.
+**"SkyrimNet is not loading Relationships' content."** 2.7 needs SkyrimNet 1.4
+or newer. On a supported version, reinstalling this mod is the usual fix.
+
+**They won't hear my petition again.** A jarl or priest who refused you, or put
+you off, has set a wait, and it holds whoever you ask next. The notice says how
+many game days are left.
 
 **My save will not load after removing MARAS.** Install the MARAS Stub — see
 *Moving from MARAS*.
@@ -749,7 +819,7 @@ enroll them by hand:
 ```
 
 **An authored character reads wrong.** Point at them and press the **Re-Author
-Hotkey**, or use **Re-author their character** on their card. It writes their
+Hotkey**, or use **Re-author their character** on their card's Developer tab. It writes their
 character again from scratch, then puts back the ways they've changed through
 play since 2.2 (anything that drifted before 2.2 wasn't recorded, so that part
 is lost). There is no undo — the old one is written to the mod's log first, so
@@ -767,8 +837,8 @@ answer names them. By hand:
  "functionName":"ReauthorCharacter","arguments":["0x000A2C95"]}
 ```
 
-**One trait is wrong and the rest are right.** Use **Correct one trait** on
-their card. By hand: field 0 is intimacy (0 casual, 1 romantic, 2 guarded,
+**One trait is wrong and the rest are right.** Turn on the developer view and
+use **Correct one trait** on their card's Developer tab. By hand: field 0 is intimacy (0 casual, 1 romantic, 2 guarded,
 3 never), 1 is ardor (0–4), 2 is exclusivity (0–100), and all three arguments
 are required:
 
@@ -798,7 +868,7 @@ and it sticks. By hand:
 **Someone was read from a bio or a journal that was wrong, and you have since
 fixed it.** Fix the material first — correct the bio, write the missing diary
 entries, apply the blocks — then point at them and press the **Re-Read
-Hotkey**, or use **Re-read their standing** on their card. You get a
+Hotkey**, or use **Re-read their standing** on their card's Developer tab. You get a
 notification that the read was sent and another with the answer a few seconds
 later; every refusal says why. **It can raise someone but never lower them**:
 the seed is a floor, so it cannot pay twice for the same history and cannot take
@@ -853,6 +923,11 @@ from 2.2; `tier` stays 0 to 5.
 Copy [`SNRelationships_API.h`](native/include/SkyrimNetRelationships/SNRelationships_API.h)
 into your project; the header says how to use it, and that file may be
 shipped with your plugin.
+
+From 2.7 a second version of the interface adds two reads, and leaves the first
+as it was: what anyone is to the player, by family and marriage, and every date
+the mod's calendar knows. All reads, the first version's included, are now safe
+from any thread.
 
 ## License and permissions
 

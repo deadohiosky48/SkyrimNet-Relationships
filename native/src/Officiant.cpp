@@ -493,4 +493,55 @@ namespace SNRom::Officiant {
         }
         return false;
     }
+
+    static_assert(std::size(kHolds) == static_cast<std::size_t>(kHoldCount), "Officiant.h numbers the holds");
+
+    const char* HoldName(int a_hold) {
+        return a_hold >= 0 && a_hold < kHoldCount ? kHolds[a_hold].name : "";
+    }
+
+    int HoldOf(RE::Actor* a_actor) {
+        auto* base = a_actor ? a_actor->GetActorBase() : nullptr;
+        if (!base || a_actor->IsDead() || (GovExiled() && a_actor->IsInFaction(GovExiled()))) {
+            return -1;
+        }
+        for (std::size_t i = 0; i < g_holdJarls.size(); ++i) {
+            for (auto* npc : g_holdJarls[i]) {
+                if (npc == base) {
+                    return static_cast<int>(i);
+                }
+            }
+        }
+        return -1;
+    }
+
+    int HoldWhere(RE::Actor* a_actor) {
+        // Innermost first, so Riften is the Rift and Pale Pass is the Pale; a
+        // location names its hold somewhere up its parents ("Whiterun Hold").
+        int depth = 0;
+        for (auto* loc = a_actor ? a_actor->GetCurrentLocation() : nullptr; loc && depth < 16;
+             loc = loc->parentLoc, ++depth) {
+            const char* name = loc->GetFullName();
+            if (!name || !*name) {
+                continue;
+            }
+            std::string lower;
+            for (const char* c = name; *c; ++c) {
+                lower += static_cast<char>(std::tolower(static_cast<unsigned char>(*c)));
+            }
+            for (std::size_t i = 0; i < std::size(kHolds); ++i) {
+                for (const auto* word : kHolds[i].words) {
+                    if (word && lower.find(word) != std::string::npos) {
+                        return static_cast<int>(i);
+                    }
+                }
+            }
+        }
+        return -1;
+    }
+
+    RE::Actor* RulerOf(int a_hold) {
+        const char* how = "";
+        return a_hold >= 0 ? Ruler(static_cast<std::size_t>(a_hold), how) : nullptr;
+    }
 }

@@ -42,6 +42,11 @@ namespace SNRom::Settings {
         // weddingPainting (2.6): whether the wedding kiss is painted
         // (Ceremony.cpp, Painting.h).
         std::optional<bool>         weddingPainting;
+        // coSpouseTerm, coSpouseTermPlural (2.7; the author, 2026-12-13):
+        // what the player's spouses call one another ("sister-wife", or
+        // whatever the player likes). Empty: no word of their own.
+        std::optional<std::string>  coSpouseTerm;
+        std::optional<std::string>  coSpouseTermPlural;
 
         // The crosshair keys (Hotkey.h), re-read, re-author and enroll in that
         // order: rereadKey, reauthorKey, enrollKey, each a virtual key, and
@@ -61,7 +66,7 @@ namespace SNRom::Settings {
                 keys = keys || crosshairKey[i] || crosshairModifier[i];
             }
             return keys || hotkey || modifier || developer || scale || textSize || attractionBypassRatio || polygamy ||
-                   weddingPainting;
+                   weddingPainting || coSpouseTerm || coSpouseTermPlural;
         }
     };
 
@@ -70,6 +75,14 @@ namespace SNRom::Settings {
 
     // weddingPainting as the file last said, or its manifest default (on).
     bool WeddingPainting();
+
+    // THE WORD FOR A FELLOW SPOUSE (2.7; the author, 2026-12-13: "Some may
+    // want to use 'sister-wife', for instance, but others may prefer
+    // something else. I'd rather lean towards user choice"). As the file last
+    // said, trimmed; empty when unset. The plural is the setting's own when
+    // given, else the singular with an s. Any thread (the decorators read it).
+    std::string CoSpouseTerm();
+    std::string CoSpouseTermPlural();
 
     // The parser on its own: flat `key: value` lines, as SkyrimNet writes them.
     Values Parse(std::string_view a_text);

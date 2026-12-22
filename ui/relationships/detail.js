@@ -266,8 +266,56 @@
     head.appendChild(close);
     this.root.appendChild(head);
 
+    // THE CARD'S TABS (2.7, the author's choice): who they are and what the
+    // bond is; what the player can do; and, with the developer view on, the
+    // repairs and the tools, apart, so nothing on the first two is for
+    // looking under the hood. The tab stays as the card is drawn again, and
+    // from one person to the next.
+    var repairs = A.repairs("bond");
+    var tools = A.developerTools("bond");
+    var tabs = [["about", t("detail.tab.about", "About them")], ["actions", t("detail.tab.actions", "Actions")]];
+    if (repairs.length || tools.length) tabs.push(["developer", t("detail.tab.developer", "Developer")]);
+    var tabNow = this.tab;
+    if (!tabs.some(function (x) { return x[0] === tabNow; })) tabNow = "about";
+    this.tab = tabNow;
+    var nav = el("div", "tabs card-tabs");
+    nav.setAttribute("role", "tablist");
+    nav.setAttribute("aria-label", t("detail.tabs.aria", "About {0}", b.subject.name));
+    this.root.appendChild(nav);
+
     var scroll = el("div", "detail-scroll");
     this.scroller = scroll;
+    var panes = {};
+    this.tabParts = [];
+    tabs.forEach(function (tb) {
+      var on = tb[0] === tabNow;
+      var tbtn = el("button", "tab" + (on ? " on" : ""), tb[1]);
+      tbtn.type = "button";
+      tbtn.id = "card-tab-" + tb[0];
+      tbtn.setAttribute("role", "tab");
+      tbtn.setAttribute("aria-selected", on ? "true" : "false");
+      tbtn.tabIndex = on ? 0 : -1;
+      if (tb[0] === "developer") tbtn.className += " tab-dev";
+      tbtn.addEventListener("click", function () { self.pickTab(tb[0], true); });
+      nav.appendChild(tbtn);
+      var pane = el("div", "card-pane");
+      pane.setAttribute("role", "tabpanel");
+      pane.setAttribute("aria-labelledby", tbtn.id);
+      pane.hidden = !on;
+      panes[tb[0]] = pane;
+      scroll.appendChild(pane);
+      self.tabParts.push({ id: tb[0], button: tbtn, pane: pane });
+    });
+    // Left and right move between the tabs, as a tab list does.
+    nav.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      var ids = self.tabParts.map(function (p) { return p.id; });
+      var i = ids.indexOf(self.tab);
+      var rtl = document.documentElement.getAttribute("dir") === "rtl";
+      var step = (e.key === "ArrowRight") !== rtl ? 1 : -1;
+      e.preventDefault();
+      self.pickTab(ids[(i + step + ids.length) % ids.length], true);
+    });
 
     // Depth: the at-a-glance number, big, in the head under the name; the
     // section below keeps what moved it.
@@ -324,7 +372,7 @@
     } else {
       depth.appendChild(el("p", "depth-note", t("detail.noChanges", "No changes recorded yet.")));
     }
-    scroll.appendChild(depth);
+    panes.about.appendChild(depth);
 
     // Kind: track and state, separately (design 7.1). In player mode only a
     // spoken state is drawn, and the stance, the owed question and the spark
@@ -361,7 +409,7 @@
       if (together) kv(dl2, t("detail.commitment", "Commitment"), together);
     }
     kind.appendChild(dl2);
-    scroll.appendChild(kind);
+    panes.about.appendChild(kind);
 
     // MARAS OR RELATIONSHIPS (2026-10-25): with MARAS installed it runs
     // marriage, and our record stands aside until its marriages are imported
@@ -399,9 +447,21 @@
       if (m.ringToPlayer) kv(mdl, t("detail.ringToYou", "Their ring to you"), m.ringToPlayer);
       ms.appendChild(mdl);
       if (m.plan) ms.appendChild(this.planBlock(m.plan, b, snap));
+      // WEDDING GUESTS HELD FROM SEVERACTIONS (2.7, W2): while any are, and
+      // a word when SeverActions is too old to hold them.
+      var sa = snap.playthrough && snap.playthrough.saHold;
+      if (m.plan && sa && m.state === "engaged") {
+        if (sa.available && sa.held > 0) {
+          ms.appendChild(el("p", "blurb", sa.held === 1 ?
+            t("plan.saHeld1", "SeverActions leaves one wedding guest alone until the celebration is over.") :
+            t("plan.saHeld", "SeverActions leaves {0} wedding guests alone until the celebration is over.", sa.held)));
+        } else if (!sa.available && sa.version > 0) {
+          ms.appendChild(el("p", "blurb", t("plan.saOld", "With SeverActions 4.9.2 or later, it would leave your wedding guests alone until the celebration is over. This one is older, so its own routines can pull them away.")));
+        }
+      }
       // The painting of the two of you (2.6).
       if (m.state === "married" || m.state === "engaged" || m.state === "separated") ms.appendChild(paintingBox(b));
-      scroll.appendChild(ms);
+      panes.about.appendChild(ms);
     }
 
     // FAMILY (2.5, M8b): parents, and children born or adopted, each with
@@ -443,7 +503,7 @@
         tb.addEventListener("click", function () { self.onTree(b); });
         fs.appendChild(tb);
       }
-      scroll.appendChild(fs);
+      panes.about.appendChild(fs);
     }
 
     // Character: the traits in words, then the prose.
@@ -482,37 +542,75 @@
         d.appendChild(pr[1] ? el("p", null, pr[1]) : el("p", "is-missing", UI.t("prose.missing", "Not written yet.")));
         ch.appendChild(d);
       });
-    scroll.appendChild(ch);
+    panes.about.appendChild(ch);
 
     // On the roster
     var ros = section(t("detail.roster", "On your roster"));
     var dl3 = el("dl");
-    var joined = b.enrollment.joinedAt === null ? t("detail.joined.unknown", "Before join dates were kept") :
-      L.gameDay(b.enrollment.joinedAt) + " (" + L.daysAgo(b.enrollment.joinedAt, snap.generatedAt) + ")";
-    kv(dl3, t("detail.joined", "Joined"), joined);
+    // THE JOIN DATE (2.7): the day in Tamriel, the game day and how long
+    // ago, and the real date and time it happened on the player's clock.
+    // An estimate (a bond from before join dates were kept) says so.
+    var en = b.enrollment;
+    if (typeof en.joinedAt !== "number") {
+      kv(dl3, t("detail.joined", "Joined"), t("detail.joined.unknown", "Before join dates were kept"));
+    } else {
+      var when = UI.calendar.dateWords(snap, en.joinedAt, true) || "";
+      var day = L.gameDay(en.joinedAt) + ", " + L.daysAgo(en.joinedAt, snap.generatedAt);
+      var said = when ? when + " (" + day + ")" : day;
+      var jd = el("span", null, en.joinedEstimated ? t("detail.joined.about", "About {0}", said) : said);
+      var real = L.realTime(en.joinedReal);
+      if (real) {
+        jd.appendChild(el("span", "kv-sub", t("detail.joined.real", "{0} on your clock", real)));
+      } else if (en.joinedEstimated) {
+        jd.appendChild(el("span", "kv-sub", t("detail.joined.estimated", "They joined before join dates were kept: the earliest day anything remembers of them.")));
+      }
+      kv(dl3, t("detail.joined", "Joined"), jd);
+    }
     kv(dl3, t("detail.enrolled", "Enrolled"), L.ENROLLED_BY[b.enrollment.by]);
+    // WHY THEY COUNT AS FOLLOWING (2.7), developer view only: the signal
+    // behind it (SNRom_Bridge.FollowingBy), and who decides.
+    if (UI.mode.developer && b.following) {
+      var by = { severactions: t("detail.followingBy.sever", "On SeverActions' follower roster"),
+        teammate: t("detail.followingBy.teammate", "The game's teammate flag"),
+        faction: t("detail.followingBy.faction", "The game's follower faction") }[b.followingBy] || b.followingBy || "";
+      var fw = snap.playthrough && snap.playthrough.followers;
+      var rule = !fw ? "" : fw.framework === "severactions" ?
+        t("detail.followers.sever", "SeverActions leads followers, so only its roster counts.") :
+        fw.framework === "tracking" ?
+        t("detail.followers.tracking", "SeverActions is in Tracking mode, so any of its roster, the teammate flag or the follower faction counts.") :
+        t("detail.followers.generic", "Without SeverActions, the teammate flag or the follower faction counts.");
+      var fd = el("span", null, by);
+      if (rule) fd.appendChild(el("span", "kv-sub", rule));
+      kv(dl3, t("detail.followingBy", "Following, by"), fd);
+    }
     if (!b.following) {
       kv(dl3, t("detail.lastFollowing", "Last following"), b.lastFollowingAt === null ? t("detail.never", "Never") :
         L.gameDay(b.lastFollowingAt) + " (" + L.daysAgo(b.lastFollowingAt, snap.generatedAt) + ")");
     }
     kv(dl3, t("detail.seeded", "Starting standing"), b.seeded ? t("detail.seeded.yes", "Read from the record") : t("detail.seeded.no", "Not read yet"));
     ros.appendChild(dl3);
-    scroll.appendChild(ros);
+    panes.about.appendChild(ros);
 
-    // Actions
-    var acts = section(t("detail.repairs", "Repairs"));
+    // ACTIONS: what a player does with them, in their story.
+    var acts = el("section", "sec");
     A.available("bond").forEach(function (a) { acts.appendChild(self.actionBlock(a, b, busy)); });
-    scroll.appendChild(acts);
+    panes.actions.appendChild(acts);
 
-    // Developer tools, apart from the repairs and labelled as what they are.
-    // Only in the developer view; the list is empty otherwise.
-    var tools = A.developerTools("bond");
-    if (tools.length) {
-      var dev = section(t("detail.devTools", "Developer tools"));
-      dev.className += " sec-dev";
-      dev.appendChild(el("p", "act-needs", t("detail.devTools.note", "Shown because the developer view is on. For looking under the hood; a player never needs them.")));
-      tools.forEach(function (a) { dev.appendChild(self.actionBlock(a, b, busy)); });
-      scroll.appendChild(dev);
+    // DEVELOPER: the repairs, then the tools, each labelled as what it is.
+    // Only in the developer view; both lists are empty otherwise.
+    if (panes.developer) {
+      panes.developer.appendChild(el("p", "act-needs dev-note", t("detail.devTab.note", "Shown because the developer view is on. For mending a record or looking under the hood; play never needs them. Re-reading and re-authoring are on hotkeys too.")));
+      if (repairs.length) {
+        var rep = section(t("detail.repairs", "Repairs"));
+        repairs.forEach(function (a) { rep.appendChild(self.actionBlock(a, b, busy)); });
+        panes.developer.appendChild(rep);
+      }
+      if (tools.length) {
+        var dev = section(t("detail.devTools", "Developer tools"));
+        dev.className += " sec-dev";
+        tools.forEach(function (a) { dev.appendChild(self.actionBlock(a, b, busy)); });
+        panes.developer.appendChild(dev);
+      }
     }
 
     this.root.appendChild(scroll);
@@ -521,6 +619,23 @@
       var target = this.root.querySelector(refocus);
       if (target && !target.disabled) target.focus();
     }
+  };
+
+  // Shows one of the card's tabs. From a click or a key, focus goes with it.
+  Detail.prototype.pickTab = function (id, focus) {
+    var found = false;
+    (this.tabParts || []).forEach(function (p) {
+      var on = p.id === id;
+      if (on) found = true;
+      p.button.className = "tab" + (p.id === "developer" ? " tab-dev" : "") + (on ? " on" : "");
+      p.button.setAttribute("aria-selected", on ? "true" : "false");
+      p.button.tabIndex = on ? 0 : -1;
+      p.pane.hidden = !on;
+      if (on && focus) p.button.focus();
+    });
+    if (!found) return;
+    this.tab = id;
+    if (this.scroller) this.scroller.scrollTop = 0;
   };
 
   // THE WEDDING PLAN (2.5, Build B, M4p). The author, 2026-10-27: too much
@@ -793,6 +908,8 @@
     var self = this;
     var wrap = el("div", "act");
     wrap.setAttribute("data-op", a.op);
+    // What the block is about, before what it does (wpm124).
+    wrap.appendChild(el("h4", "act-head", a.heading || a.label));
     var row = el("div", "act-row");
     // Why the button cannot be pressed, if it cannot. Papyrus refuses with a
     // reason as well, in case the game has moved on since the snapshot.
@@ -848,8 +965,6 @@
       btn.addEventListener("click", function () {
         self.onAction(a, b, [A.FIELD[field.value], readValue()], btn);
       });
-      row.appendChild(el("strong", null, a.label));
-      wrap.appendChild(row);
       form.appendChild(btn);
       wrap.appendChild(form);
     } else if (a.form === "historyText") {
@@ -865,8 +980,6 @@
       ta.placeholder = t("act.history.placeholder", "For example: {0} and I have been on-and-off lovers for years.", b.subject.name);
       btn.textContent = t("act.save", "Save");
       btn.addEventListener("click", function () { self.onAction(a, b, { text: ta.value }, btn); });
-      row.appendChild(el("strong", null, a.label));
-      wrap.appendChild(row);
       hform.appendChild(ta);
       hform.appendChild(btn);
       wrap.appendChild(hform);
@@ -879,8 +992,6 @@
       a.choices.forEach(function (c) { var o = el("option", null, c[1]); o.value = String(c[0]); csel.appendChild(o); });
       btn.textContent = t("act.write", "Write");
       btn.addEventListener("click", function () { self.onAction(a, b, [parseInt(csel.value, 10)], btn); });
-      row.appendChild(el("strong", null, a.label));
-      wrap.appendChild(row);
       cform.appendChild(csel);
       cform.appendChild(btn);
       wrap.appendChild(cform);
@@ -930,7 +1041,9 @@
     if (a.form === "traitField") wrap.appendChild(el("p", "act-help", a.help));
     if (blocked) wrap.appendChild(el("p", "act-needs is-blocking", blocked));
     else if (a.needs) wrap.appendChild(el("p", "act-needs", a.needs));
-    wrap.appendChild(el("p", "act-calls", "→ " + a.calls));
+    // The script it calls, for a developer only (2.7: a player read it as
+    // something to act on).
+    if (UI.mode.developer) wrap.appendChild(el("p", "act-calls", "→ " + a.calls));
     return wrap;
   };
 

@@ -8,8 +8,8 @@
   "required": ["schemaVersion", "generatedAt", "roster", "playthrough", "ladder", "player", "settings", "bonds"],
   "properties": {
     "schemaVersion": {
-      "const": 4,
-      "description": "This file's version. Additive changes keep it; anything that renames, removes or re-means a field bumps it, and the page refuses a version it does not know rather than guessing. 2 added the required roster block (WP2), because a snapshot can now be sent before Papyrus has answered, and an empty roster must not be mistaken for nobody. 3 added the required settings.scale and settings.textSize, with natives v4, which hand them to the DLL."
+      "const": 5,
+      "description": "This file's version. Additive changes keep it; anything that renames, removes or re-means a field bumps it, and the page refuses a version it does not know rather than guessing. 2 added the required roster block (WP2), because a snapshot can now be sent before Papyrus has answered, and an empty roster must not be mistaken for nobody. 3 added the required settings.scale and settings.textSize, with natives v4, which hand them to the DLL. 5 (2.7) took settings.textSize away, made settings.scale the player's Size as a factor, and added the required settings.theme: the look shared with Kinship, chosen in the dashboard and kept by the DLL (native/src/UiPrefs.h)."
     },
     "generatedAt": {
       "type": "number",
@@ -70,6 +70,20 @@
       "description": "Which per-playthrough store is live, for the playthrough repairs (StartFreshStore, AdoptLegacyStore). All three are null until the first full refresh after a load answers: Papyrus pushes them with SNRom_Native.PutPlaythrough, from values SNRom_Bridge.ArmDashboard cached at bootstrap (the refresh may not ask SkyrimNet, since the dashboard pauses the game).",
       "properties": {
         "marasOwnsMarriage": { "type": "boolean", "description": "2.5: MARAS is installed, so MARAS runs marriage and Relationships' marriage features stand aside (Marriage::MarasOwns). Optional." },
+        "saHold": { "type": "object", "description": "2.7: SeverActions' wedding-guest hold (SAHold.h). Optional." },
+        "followers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["framework", "nff"],
+          "description": "2.7: who decides who is following (SNRom_Bridge.FollowingBy). Optional.",
+          "properties": {
+            "framework": {
+              "enum": ["severactions", "tracking", "generic"],
+              "description": "'severactions': SeverActions is installed and leads followers (its frameworkMode 0), so only its roster counts. 'tracking': SeverActions is in Tracking mode (another framework leads), so its roster, the teammate flag or the follower faction at rank 0 or above counts. 'generic': no SeverActions; the teammate flag or the follower faction."
+            },
+            "nff": { "type": "boolean", "description": "nwsFollowerFramework.esp is installed." }
+          }
+        },
         "id": {
           "type": ["string", "null"],
           "description": "SNRom_Bridge.PlaythroughId(): SkyrimNet's GetSaveUniqueID for this playthrough. Re-read every time, never stored (StorageUtil strings do not survive a reload). Empty while SkyrimNet has not answered."
@@ -118,7 +132,7 @@
     "settings": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["developer", "scale", "textSize"],
+      "required": ["developer", "theme", "scale"],
       "description": "Player settings the page needs: SkyrimNet plugin settings, handed to SkyrimNetRelationships.dll by SNRom_Bridge.ArmDashboard at every bootstrap and by the DLL's own settings watcher when they are saved, and sent here by the DLL.",
       "properties": {
         "language": {
@@ -129,9 +143,15 @@
           "type": "boolean",
           "description": "The developer view (design 7.6), from the SkyrimNet setting dashboardDeveloperView, handed to the DLL by SNRom_Native.SetDeveloperView at bootstrap and by its settings watcher when the setting is saved. True shows what characters have not said, and the developer tools. mode.js turns it on when this is true, or when its own constant or ?developer=1 in a browser says so; it never turns it off against either."
         },
+        "theme": {
+          "enum": ["hearth", "ember", "dusk", "frost", "grove", "vellum"],
+          "description": "2.7: the theme the page is drawn in, one of theme.css's six, as <html data-theme>. Chosen in the dashboard's own settings (the gear) and kept by SkyrimNetRelationships.dll in Data/SKSE/Plugins/SkyrimNet Relationships/dashboard.json, the same in every save (UiPrefs.h). display.js applies it from every snapshot."
+        },
         "scale": {
-          "anyOf": [{ "const": "auto" }, { "enum": [75, 90, 100, 110, 125, 150, 175, 200] }],
-          "description": "How big the page is drawn, text and spacing alike, from the SkyrimNet select dashboardScale: 'auto' for Auto, or the percent of a fixed choice. Handed to the DLL by name, by SNRom_Native.SetDisplaySettings at bootstrap and by its settings watcher when the setting is saved; the DLL reads the names with one table (Settings::ScaleFromName). display.js applies it from every snapshot. In play a change shows the next time the dashboard opens: SkyrimNet's settings screen and the dashboard are never open at the same time. Auto sizes the page to the view's height, 1080 lines being 100%, kept between 75% and 200%."
+          "type": "number",
+          "minimum": 0.7,
+          "maximum": 1.6,
+          "description": "2.7: the player's Size, as a factor (1 is 100%), chosen beside the theme and kept with it. The page's root font size is 16px times the view's height over 1080 (kept between 0.75 and 3) times this, and every length is in rem (display.js). Until 2.7 this was the SkyrimNet select dashboardScale; the DLL carries that and dashboardTextSize over once, the first time it has no dashboard.json."
         },
         "closeKey": {
           "anyOf": [
@@ -151,10 +171,6 @@
         "portraits": {
           "type": "boolean",
           "description": "2.5 (wpm45): SeverActions' portrait folder exists and holds a cutout (native/src/Portraits.h), so the roster keeps room for a face on each row and asks for the faces in view (request kind thumbnails). Absent from an older DLL: no faces."
-        },
-        "textSize": {
-          "enum": ["normal", "large", "larger"],
-          "description": "How big the text is drawn on top of the scale, from the SkyrimNet select dashboardTextSize (Normal, Large, Larger), delivered as scale is. It sizes the text and the boxes that hold it, not the spacing between them (display.js)."
         }
       }
     },
@@ -226,7 +242,11 @@
         "object": { "$ref": "#/$defs/party", "description": "Who the bond is with. Always the player today (isPlayer true)." },
         "following": {
           "type": "boolean",
-          "description": "SNRom_Bridge.IsFollowing(subject): IsPlayerTeammate, SeverActions' own follower flag, or vanilla CurrentFollowerFaction. Drawn by SkyrimNetRelationships.dll's display copy of that function (native/src/Display.cpp, Following), from facts it reads from the engine and SeverActions' follower roster, which Papyrus fetches once per refresh; the gates keep calling IsFollowing. Following is one attribute among many: it decides automatic enrollment and nothing else (design 3.2)."
+          "description": "SNRom_Bridge.IsFollowing(subject), which is FollowingBy not empty: never the dead; with SeverActions leading followers, only its roster; otherwise IsPlayerTeammate, SeverActions' roster, or vanilla CurrentFollowerFaction at rank 0 or above (2.7). Drawn by SkyrimNetRelationships.dll's display copy of that function (native/src/Display.cpp, FollowingBy), from facts it reads from the engine and SeverActions' follower roster, which Papyrus fetches once per refresh; the gates keep calling IsFollowing. Following is one attribute among many: it decides automatic enrollment and nothing else (design 3.2)."
+        },
+        "followingBy": {
+          "enum": ["severactions", "teammate", "faction", null],
+          "description": "2.7: why they count as following (SNRom_Bridge.FollowingBy): SeverActions' roster, the teammate flag, or the follower faction. Null when not following. Optional."
         },
         "nearby": {
           "type": "boolean",
@@ -247,7 +267,22 @@
             },
             "joinedAt": {
               "$ref": "#/$defs/gameTime",
-              "description": "When they joined the roster. No join date exists yet: phase 2 stores a real enrollment time, and until then the snapshot sends null (design 7.3). A bond enrolled before phase 2 stays null, since nothing can recover the day. NOT StorageUtil Float SNRom_EnrolledAt: BeginSpark, UnsparkActor and EndRomance re-stamp that to re-arm the spark tenure gate, so it is 'tenure clock started', not 'joined'."
+              "description": "When they first joined the roster (2.7, native/src/Joined.h): the game day, kept in the co-save and never reset. Null when nothing remembers a day. NOT StorageUtil Float SNRom_EnrolledAt: BeginSpark, UnsparkActor and EndRomance re-stamp that to re-arm the spark tenure gate, so it is 'tenure clock started', not 'joined'."
+            },
+            "joinedEstimated": {
+              "type": "boolean",
+              "description": "2.7: joinedAt is an estimate, for a bond from before join dates were kept: the earliest day remembered (first seen following, the tenure clock, or the oldest bond-history change). Optional."
+            },
+            "joinedReal": {
+              "type": ["object", "null"],
+              "additionalProperties": false,
+              "required": ["year", "month", "day", "hour", "minute"],
+              "description": "2.7: the real date and time they joined, on the player's own clock (month 1-12). Null for an estimate. Optional.",
+              "properties": {
+                "year": { "type": "integer" }, "month": { "type": "integer", "minimum": 1, "maximum": 12 },
+                "day": { "type": "integer", "minimum": 1, "maximum": 31 }, "hour": { "type": "integer", "minimum": 0, "maximum": 23 },
+                "minute": { "type": "integer", "minimum": 0, "maximum": 59 }
+              }
             }
           }
         },

@@ -10,12 +10,16 @@
 #include "Dashboard.h"
 #include "Ceremony.h"
 #include "Decorators.h"
+#include "Divorce.h"
+#include "Family.h"
 #include "Marriage.h"
 #include "FactionBlock.h"
 #include "History.h"
+#include "Joined.h"
 #include "Hotkey.h"
 #include "Notices.h"
 #include "Officiant.h"
+#include "SAHold.h"
 #include "PlanJudge.h"
 #include "WeddingPlan.h"
 #include "RingCatalog.h"
@@ -145,7 +149,7 @@ namespace SNRom::Natives {
         void PutRefreshFacts(RE::StaticFunctionTag*, std::int32_t a_generation, bool a_kinGuard, bool a_maras,
                              std::vector<RE::Actor*> a_married, std::vector<RE::Actor*> a_engaged,
                              std::vector<RE::Actor*> a_candidates, bool a_sever, std::vector<RE::Actor*> a_severActive,
-                             std::vector<RE::Actor*> a_severDead) {
+                             bool a_severLeads) {
             Display::BatchFacts facts;
             facts.kinGuard = a_kinGuard;
             facts.maras = a_maras;
@@ -154,7 +158,7 @@ namespace SNRom::Natives {
             facts.candidates = FormIds(a_candidates);
             facts.sever = a_sever;
             facts.severFollowers = FormIds(a_severActive);
-            facts.severFollowers.merge(FormIds(a_severDead));
+            facts.severLeads = a_severLeads;
             Dashboard::PushFacts(a_generation, std::move(facts));
         }
 
@@ -511,6 +515,27 @@ namespace SNRom::Natives {
         }
         // v40 (2.6): the blocked faction that keeps them off the roster, by
         // name, or "" (FactionBlock.h).
+        // VERSION 45 (2.7): the day they joined (Joined.h). No frame: the
+        // calendar's globals and our own map, as RecordChange reads them.
+        bool NoteJoined(RE::StaticFunctionTag*, RE::Actor* a_actor) {
+            return Joined::Note(FormIdOf(a_actor));
+        }
+
+        bool NoteJoinedAbout(RE::StaticFunctionTag*, RE::Actor* a_actor, float a_earliestDay) {
+            return Joined::NoteAbout(FormIdOf(a_actor), a_earliestDay);
+        }
+
+        // VERSION 46 (2.7, wpm124): whole game days since they joined, -1
+        // with no join date; and the wait before someone possessive can be
+        // brought round to sharing the player (Joined::kShareWaitDays).
+        std::int32_t DaysKnown(RE::StaticFunctionTag*, RE::Actor* a_actor) {
+            return Joined::DaysKnown(FormIdOf(a_actor));
+        }
+
+        std::int32_t ShareWaitDays(RE::StaticFunctionTag*) {
+            return Joined::kShareWaitDays;
+        }
+
         std::string BlockedFactionOf(RE::StaticFunctionTag*, RE::Actor* a_actor) {
             return FactionBlock::BlockedFactionOf(a_actor);
         }
@@ -808,6 +833,129 @@ namespace SNRom::Natives {
         }
         bool CeremonyKissPlaying(RE::StaticFunctionTag*) {
             return Ceremony::KissPlaying();
+        }
+
+        // v43 (2.7, DV1-DV3): divorce (Divorce.h). Sides: 1 the player,
+        // 2 the spouse. Verdicts: 1 granted, 2 refused, 3 delayed.
+        Divorce::Side SideOf(std::int32_t a_side) {
+            return a_side == 1 ? Divorce::Side::kPlayer : a_side == 2 ? Divorce::Side::kSpouse : Divorce::Side::kNone;
+        }
+        void DivorceNoteSeparated(RE::StaticFunctionTag*, RE::Actor* a_spouse, std::int32_t a_by) {
+            if (const auto id = FormIdOfActor(a_spouse); id && SideOf(a_by) != Divorce::Side::kNone) {
+                Divorce::NoteSeparated(id, SideOf(a_by));
+            }
+        }
+        void DivorceWish(RE::StaticFunctionTag*, RE::Actor* a_spouse, std::int32_t a_by) {
+            if (const auto id = FormIdOfActor(a_spouse); id && SideOf(a_by) != Divorce::Side::kNone) {
+                Divorce::Wish(id, SideOf(a_by));
+            }
+        }
+        void DivorceConsent(RE::StaticFunctionTag*, RE::Actor* a_spouse, std::int32_t a_side, bool a_yes) {
+            if (const auto id = FormIdOfActor(a_spouse); id && SideOf(a_side) != Divorce::Side::kNone) {
+                Divorce::Consent(id, SideOf(a_side), a_yes);
+            }
+        }
+        void DivorceReconciled(RE::StaticFunctionTag*, RE::Actor* a_spouse) {
+            if (const auto id = FormIdOfActor(a_spouse)) {
+                Divorce::Reconciled(id);
+            }
+        }
+        void DivorceRule(RE::StaticFunctionTag*, RE::Actor* a_spouse, std::int32_t a_verdict, std::int32_t a_petitioner,
+                         RE::Actor* a_judge, float a_waitDays, std::string a_reason, std::string a_grievance) {
+            const auto id = FormIdOfActor(a_spouse);
+            if (!id || a_verdict < 1 || a_verdict > 3) {
+                return;
+            }
+            Divorce::Rule(id, static_cast<Divorce::Verdict>(a_verdict), SideOf(a_petitioner), FormIdOfActor(a_judge),
+                          a_waitDays, std::move(a_reason), std::move(a_grievance));
+        }
+        std::string DivorceMayPetition(RE::StaticFunctionTag*, RE::Actor* a_spouse) {
+            const auto id = FormIdOfActor(a_spouse);
+            return id ? Divorce::MayPetition(id) : std::string("nobody");
+        }
+        std::int32_t DivorceConsentOf(RE::StaticFunctionTag*, RE::Actor* a_spouse, std::int32_t a_side) {
+            const auto id = FormIdOfActor(a_spouse);
+            return id ? Divorce::ConsentOf(id, SideOf(a_side)) : -1;
+        }
+        std::int32_t DivorceWishedBy(RE::StaticFunctionTag*, RE::Actor* a_spouse) {
+            const auto id = FormIdOfActor(a_spouse);
+            return id ? static_cast<std::int32_t>(Divorce::WishedBy(id)) : 0;
+        }
+        float DivorceRemarryWait(RE::StaticFunctionTag*, RE::Actor* a_actor) {
+            const auto id = FormIdOfActor(a_actor);
+            return id ? Divorce::RemarryWait(id) : 0.0f;
+        }
+        RE::Actor* DivorceDue(RE::StaticFunctionTag*) {
+            const auto id = Divorce::DuePetition();
+            return id ? RE::TESForm::LookupByID<RE::Actor>(static_cast<RE::FormID>(id)) : nullptr;
+        }
+        // The jarl who would hear a spouse's own petition: the ruler of the
+        // hold they are in, else Whiterun's.
+        RE::Actor* DivorceJarlFor(RE::StaticFunctionTag*, RE::Actor* a_spouse) {
+            const auto hold = Officiant::HoldWhere(a_spouse);
+            auto*      jarl = Officiant::RulerOf(hold >= 0 ? hold : 0);
+            // NEVER THEIR OWN JUDGE (seen in play, wpm117: the player's wife
+            // is the Jarl of the Rift). A spouse who rules the hold goes to
+            // another jarl: Whiterun's, else the next hold's.
+            for (int h = 0; jarl && jarl == a_spouse && h < Officiant::kHoldCount; ++h) {
+                jarl = Officiant::RulerOf(h);
+            }
+            if (jarl == a_spouse) {
+                jarl = nullptr;
+            }
+            SKSE::log::info("Divorce: {} is in {}; the jarl to hear them: {}",
+                            a_spouse ? a_spouse->GetDisplayFullName() : "nobody",
+                            hold >= 0 ? Officiant::HoldName(hold) : "no hold found (Whiterun's jarl, then)",
+                            jarl ? jarl->GetDisplayFullName() : "nobody living");
+            return jarl;
+        }
+        // v44 (2.7, W1): wedding guests held from SeverActions (SAHold.h).
+        // aiWhy: 1 on their way, 2 staying for the reception, 4 at the
+        // wedding, 8 brought along; any of the bits to release, -1 all.
+        bool WeddingSAHold(RE::StaticFunctionTag*, RE::Actor* a_who, std::int32_t a_why) {
+            const auto id = FormIdOfActor(a_who);
+            return id && a_why > 0 && SAHold::Hold(static_cast<std::uint32_t>(id), static_cast<std::uint32_t>(a_why));
+        }
+        void WeddingSAUnhold(RE::StaticFunctionTag*, RE::Actor* a_who, std::int32_t a_why) {
+            if (const auto id = FormIdOfActor(a_who)) {
+                SAHold::Release(static_cast<std::uint32_t>(id), static_cast<std::uint32_t>(a_why));
+            }
+        }
+        void WeddingSAHoldSweep(RE::StaticFunctionTag*, std::vector<RE::Actor*> a_goers) {
+            std::vector<std::uint32_t> goers;
+            for (auto* who : a_goers) {
+                if (const auto id = FormIdOfActor(who)) {
+                    goers.push_back(static_cast<std::uint32_t>(id));
+                }
+            }
+            SAHold::Sweep(goers);
+        }
+        bool WeddingSAHoldAvailable(RE::StaticFunctionTag*) {
+            return SAHold::Available();
+        }
+        // The facts for the judge (snrom_divorce_judge), as one JSON object:
+        // { "matter": {...} (Divorce::Of, {} for none), "standing": {...}
+        //   (Divorce::Standing), "judgeKin": "mother"|... of the spouse, or "" }.
+        std::string DivorceFacts(RE::StaticFunctionTag*, RE::Actor* a_spouse, RE::Actor* a_judge) {
+            const auto id = FormIdOfActor(a_spouse);
+            auto       matter = id ? Divorce::Of(id) : nlohmann::json(nullptr);
+            std::string kin;
+            if (a_spouse && a_judge) {
+                // A RELATED JUDGE MAY REFUSE (D1): the spouse's own parent,
+                // sibling or child, from the game's family records.
+                for (const auto* relation : { "parents", "siblings", "children" }) {
+                    for (auto* relative : Family::Relatives(a_spouse, relation)) {
+                        if (relative == a_judge) {
+                            kin = relation;
+                        }
+                    }
+                }
+            }
+            nlohmann::json out{ { "matter", matter.is_object() ? std::move(matter) : nlohmann::json::object() },
+                                { "standing", Divorce::Standing(a_judge) },
+                                { "judgeKin", kin == "parents" ? "parent" : kin == "siblings" ? "sibling" :
+                                              kin == "children" ? "child" : "" } };
+            return out.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
         }
         // v42: pieces joined into one string, nothing between them (2.6.1),
         // for the bio-block catalogue. It replaced PapyrusUtil.StringJoin while
@@ -1189,10 +1337,31 @@ namespace SNRom::Natives {
             a_vm->RegisterFunction("MarriageElsewhere", kScript, MarriageElsewhere, true);
             a_vm->RegisterFunction("SetMarriageElsewhere", kScript, SetMarriageElsewhere);
             a_vm->RegisterFunction("BlockedFactionOf", kScript, BlockedFactionOf);  // main thread: the actor's factions
+            a_vm->RegisterFunction("NoteJoined", kScript, NoteJoined, true);
+            a_vm->RegisterFunction("NoteJoinedAbout", kScript, NoteJoinedAbout, true);
+            a_vm->RegisterFunction("DaysKnown", kScript, DaysKnown, true);
+            a_vm->RegisterFunction("ShareWaitDays", kScript, ShareWaitDays, true);
             a_vm->RegisterFunction("BodyLanguageLoaded", kScript, BodyLanguageLoaded, true);
             a_vm->RegisterFunction("PlayerBodySignature", kScript, PlayerBodySignature);
             a_vm->RegisterFunction("KissOStim", kScript, KissOStim);
             a_vm->RegisterFunction("CeremonyKissPlaying", kScript, CeremonyKissPlaying);
+            a_vm->RegisterFunction("DivorceNoteSeparated", kScript, DivorceNoteSeparated, true);
+            a_vm->RegisterFunction("DivorceWish", kScript, DivorceWish, true);
+            a_vm->RegisterFunction("DivorceConsent", kScript, DivorceConsent, true);
+            a_vm->RegisterFunction("DivorceReconciled", kScript, DivorceReconciled, true);
+            a_vm->RegisterFunction("DivorceRule", kScript, DivorceRule, true);
+            a_vm->RegisterFunction("DivorceMayPetition", kScript, DivorceMayPetition, true);
+            a_vm->RegisterFunction("DivorceConsentOf", kScript, DivorceConsentOf, true);
+            a_vm->RegisterFunction("DivorceWishedBy", kScript, DivorceWishedBy, true);
+            a_vm->RegisterFunction("DivorceRemarryWait", kScript, DivorceRemarryWait, true);
+            a_vm->RegisterFunction("DivorceDue", kScript, DivorceDue);            // main thread: actors
+            a_vm->RegisterFunction("DivorceJarlFor", kScript, DivorceJarlFor);    // main thread: locations
+            a_vm->RegisterFunction("DivorceFacts", kScript, DivorceFacts);        // main thread: quests, family
+            // v44. Main thread: SA's hold logs names.
+            a_vm->RegisterFunction("WeddingSAHold", kScript, WeddingSAHold);
+            a_vm->RegisterFunction("WeddingSAUnhold", kScript, WeddingSAUnhold);
+            a_vm->RegisterFunction("WeddingSAHoldSweep", kScript, WeddingSAHoldSweep);
+            a_vm->RegisterFunction("WeddingSAHoldAvailable", kScript, WeddingSAHoldAvailable, true);
             a_vm->RegisterFunction("JoinText", kScript, JoinText, true);
             a_vm->RegisterFunction("IsWeddingPlanner", kScript, IsWeddingPlanner, true);
             a_vm->RegisterFunction("PersonNamed", kScript, PersonNamed);
@@ -1276,7 +1445,7 @@ namespace SNRom::Natives {
                             "PlanSetFindable, PlanNear, PlanFindable, PlanTravelTo, BringToWedding, PlanMark, PlanSettleLayout, "
                             "PlanMarked, PlanGuestSide, PlanSideOf, PlanSideNamed, GuestSideOf, PlanSetAnchor, WeddingLetGo, "
                             "WeddingPlaces, WeddingPlacesClear, PlanToday, WeddingReception, MarasInstalled, PlanJudgeStart, PlanHeardField, PlanHeardDone, PlanSetDayAt, PlanPlaceHere, "
-                            "PlanHeardSpot, MarriageElsewhere, SetMarriageElsewhere, BlockedFactionOf, BodyLanguageLoaded, PlayerBodySignature, KissOStim, CeremonyKissPlaying",
+                            "PlanHeardSpot, MarriageElsewhere, SetMarriageElsewhere, BlockedFactionOf, BodyLanguageLoaded, PlayerBodySignature, KissOStim, CeremonyKissPlaying, Divorce*, WeddingSA*, NoteJoined, NoteJoinedAbout, DaysKnown, ShareWaitDays",
                             kScript, kVersion);
             return true;
         });

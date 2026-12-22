@@ -2,6 +2,7 @@
 
 #include "PCH.h"
 
+#include "Api.h"
 #include "Ceremony.h"
 #include "Family.h"
 #include "Marriage.h"
@@ -1075,15 +1076,31 @@ namespace SNRom::WeddingPlan {
         if (a_daysFromNow > 365 || a_hour > 23 || (a_daysFromNow < 0 && a_hour < 0)) {
             return false;
         }
-        const std::scoped_lock lock{ g_lock };
-        auto&                  plan = Make(a_betrothed);
-        if (a_daysFromNow >= 0) {
-            plan.day = std::floor(Now()) + static_cast<float>(a_daysFromNow);
+        float day = -1.0f;
+        int   hour = -1;
+        bool  moved = false;
+        {
+            const std::scoped_lock lock{ g_lock };
+            auto&                  plan = Make(a_betrothed);
+            const auto             wasDay = plan.day;
+            const auto             wasHour = plan.hour;
+            if (a_daysFromNow >= 0) {
+                plan.day = std::floor(Now()) + static_cast<float>(a_daysFromNow);
+            }
+            if (a_hour >= 0) {
+                plan.hour = a_hour;
+            }
+            plan.status = Status::kPlanning;
+            day = plan.day;
+            hour = plan.hour;
+            moved = day != wasDay || hour != wasHour;
         }
-        if (a_hour >= 0) {
-            plan.hour = a_hour;
+        // The day, in game days (-1 not set yet), and the hour (-1 not set);
+        // only when either changed, as a plan is often confirmed as it was.
+        if (moved) {
+            Api::Signal("SNRom_WeddingDaySet", a_betrothed, { { "day", day }, { "hour", hour } });
+            Api::FamilyChanged();  // the read API's dates (Dates.h)
         }
-        plan.status = Status::kPlanning;
         return true;
     }
 
@@ -1857,16 +1874,20 @@ namespace SNRom::WeddingPlan {
     }
 
     bool Postpone(std::int32_t a_betrothed) {
-        const std::scoped_lock lock{ g_lock };
-        const auto             it = g_plans.find(static_cast<std::uint32_t>(a_betrothed));
-        if (it == g_plans.end() || it->second.day < 0.0f) {
-            return false;
+        {
+            const std::scoped_lock lock{ g_lock };
+            const auto             it = g_plans.find(static_cast<std::uint32_t>(a_betrothed));
+            if (it == g_plans.end() || it->second.day < 0.0f) {
+                return false;
+            }
+            it->second.day = -1.0f;
+            it->second.hour = -1;
+            it->second.status = Status::kPlanning;
+            // Whoever set out comes back (Papyrus lets them go: LetGo).
+            it->second.sent.clear();
         }
-        it->second.day = -1.0f;
-        it->second.hour = -1;
-        it->second.status = Status::kPlanning;
-        // Whoever set out comes back (Papyrus lets them go: LetGo).
-        it->second.sent.clear();
+        Api::Signal("SNRom_WeddingDaySet", a_betrothed, { { "day", -1.0f }, { "hour", -1 }, { "postponed", true } });
+        Api::FamilyChanged();  // the read API's dates (Dates.h)
         return true;
     }
 

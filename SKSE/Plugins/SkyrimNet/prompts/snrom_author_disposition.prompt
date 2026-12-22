@@ -333,7 +333,13 @@ If the material is thin, answer with what is ordinary for a person like them —
    tabs where the player put a block of their own. Answered by NUMBER: a
    number cannot be misspelt. No example answer anywhere - a named answer
    next to the question gets copied (snrom-prompt-lessons); Papyrus refuses a
-   run of four consecutive numbers as the list copied down. #}
+   run of six consecutive numbers, or four from the top, as the list copied
+   down.
+
+   NO COUNT (2.7, B1; the author, 2026-12-03): "more unique, diverse
+   personalities", with costs watched (tools/measure-bio-blocks.py). The rule
+   is the limit, not a number - a number in a prompt becomes a target. Papyrus
+   keeps a loose ceiling of twelve against a runaway answer and logs it. #}
 {% if exists("other_blocks") and other_blocks != "" %}
 OTHER_BLOCKS - short blocks from the player's library that every later conversation will read in {{ npc_name }}'s bio. Choose the ones that are true of this person, by number, from this list:
 {{ other_blocks }}
@@ -345,9 +351,9 @@ How to choose:
 - Sexual Dislikes: only with clear support.
 - Vices and addictions: rarer than any of the above. Only when the material plainly shows the habit.
 - Cognitive Level: only for someone of below-average wit or schooling for an adult. Most people get none.
-- From all of those together, usually four to six, never more than six. Fewer is right when the material is thin.
+- Every one you choose is read in every conversation they have, so choose only what this person would actually show in ordinary life: something the people around them would notice. When in doubt, leave it off. A richly described person may have many; thin material means few, and none is a fine answer.
 - The Arousal groups, last, are counted separately. Appetite: one for most people, and it must agree with your INTIMACY and ARDOR answers and what the material says of their desire. Stirred By and Cooled By: a few of each, only where the material supports them.
-- Never two that contradict each other, or that contradict your answers above.
+- Never two that pull against each other unless the material shows this person is truly torn between them. Never one that contradicts your answers above.
 {% endif %}
 
 {# LANGUAGE (2.3, L10n): the player reads these fields, so they are written in
@@ -367,5 +373,5 @@ EXCLUSIVITY: <UNTROUBLED|ACCEPTING|CONVENTIONAL|POSSESSIVE|CONSUMING>   <- if an
 WHY: <one short sentence, in third person, on what these say about them>
 LIMIT: <one short sentence, in third person, on a line they will not cross>
 LIMIT_BLOCKS: <NONE, or one or two of SECRET|TRUTH|BETWEEN|CRUELTY|OWNED|COMPETE, comma-separated>
-{% if exists("other_blocks") and other_blocks != "" %}OTHER_BLOCKS: <NONE, or up to six numbers from the OTHER_BLOCKS list, comma-separated>
+{% if exists("other_blocks") and other_blocks != "" %}OTHER_BLOCKS: <NONE, or the numbers you chose from the OTHER_BLOCKS list, comma-separated>
 {% endif %}

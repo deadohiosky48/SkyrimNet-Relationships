@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include <nlohmann/json.hpp>
@@ -48,6 +49,10 @@ namespace SNRom::History {
     // change, which moved no points (banked ones are released by an answer,
     // not here). The points themselves are SNRom_Bridge.UndoChange's.
     bool Remove(std::int32_t a_formId, std::int32_t a_index, std::int32_t a_delta, std::int32_t a_total);
+
+    // The game day of the bond's oldest kept change, for an estimated join
+    // date (Joined.h); nothing for a bond with none.
+    std::optional<float> Oldest(std::int32_t a_formId);
 
     // The co-save (Cosave.cpp dispatches to these). Load reads one record's
     // body after its header; Revert empties the history.

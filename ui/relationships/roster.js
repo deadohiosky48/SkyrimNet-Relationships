@@ -231,7 +231,7 @@
   Roster.prototype.fit = function (bonds, ladder) {
     var D = UI.display;
     var c = candidates(bonds, ladder);
-    var key = [D.rootPx(), D.text(), UI.mode.developer, this.faces].join("|") + "\n" +
+    var key = [D.rootPx(), UI.mode.developer, this.faces].join("|") + "\n" +
       Object.keys(c).map(function (k) { return c[k].map(function (p) { return p[1]; }).join("\t"); }).join("\n");
     if (key === this.fitKey) return this.natural;
     this.fitKey = key;

@@ -65,6 +65,16 @@ You are marrying {{ player.name }} and {{ them }}, now, here, before whoever is 
 {% endfor %}
 {% endif %}
 {% endif %}
+{% if off and default(off.officiant, 0) == 1 and default(off.ceremony, 0) == 0 and existsIn(off, "married") and length(off.married) > 0 %}
+
+## A Divorce, If Asked
+
+{# DIVORCE (2.7, DV2): a priest, priestess or jarl can end a marriage as well
+   as make one. The ruling itself is the judge call's (snrom_divorce_judge),
+   given a moment after the petition is heard, so it is not improvised here.
+   No loop variable called "name" (see below). #}
+{{ player.name }} is married{% for w in off.married %}{% if loop.is_first %} to {% elif loop.is_last %} and {% else %}, {% endif %}{{ w.name }}{% if w.separated == 1 %} (separated){% endif %}{% endfor %}. As one who can marry people, you can also end a marriage: if {{ player.name }} asks you for a divorce, you may hear the petition, and the spouse need not be present. Whether to grant it is yours to weigh a moment after you agree to hear it; do not rule before then.
+{% endif %}
 {% if off and default(off.officiant, 0) == 1 and default(off.ceremony, 0) == 0 and existsIn(off, "betrothed") and length(off.betrothed) > 0 %}
 
 ## Who Has Come Before You

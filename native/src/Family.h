@@ -37,7 +37,8 @@ namespace SNRom::Family {
     // Every child of the player's that Kinship records (API v2), for the
     // calendar's birthdays: [{ name, child, born (game days; 0 unknown),
     // bornKnown (born is the birth, not the day an existing child was recorded),
-    // otherParent, adopted, stage }]. Empty without Kinship 1.10.
+    // otherParent, adopted, stage, and from 2.7 refId and otherParentId:
+    // reference form ids, 0 when unrecorded }]. Empty without Kinship 1.10.
     nlohmann::json PlayerChildren();
 
     // THE PLAYER'S DESCENDANTS (wpm47), for the roster's family filter and
@@ -87,6 +88,7 @@ namespace SNRom::Family {
     // children follow from the game's records, as deep as they go. Current
     // spouses first, then former, then other co-parents, then the player
     // alone; each group in the order they married or had children. Main
-    // thread.
-    nlohmann::json Tree();
+    // thread. a_log false: no log lines (the read API's family copy, Api.cpp,
+    // rebuilds from it whenever the family can change).
+    nlohmann::json Tree(bool a_log = true);
 }

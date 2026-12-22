@@ -4,11 +4,16 @@
 
 #include "Dashboard.h"
 #include "Display.h"
+#include "Divorce.h"
 #include "Ceremony.h"
+#include "Dates.h"
+#include "Joined.h"
 #include "Marriage.h"
+#include "May.h"
 #include "Model.h"
 #include "Officiant.h"
 #include "RingCatalog.h"
+#include "Settings.h"
 #include "WeddingPlan.h"
 
 #include <atomic>
@@ -151,9 +156,13 @@ namespace SNRom::Decorators {
             return total < 0 ? 0 : total;
         }
 
+        // A PERSON'S NAME IS THEIR REFERENCE'S: TESForm::GetName() on an actor in
+        // the world is "", so officiants were told the player was married to
+        // nobody, and a ruling had no one's name on it (wpm126, 2026-12-21).
         std::string FormName(std::int32_t a_formId) {
-            const auto* form = a_formId ? RE::TESForm::LookupByID(static_cast<RE::FormID>(a_formId)) : nullptr;
-            const char* name = form ? form->GetName() : nullptr;
+            auto*       form = a_formId ? RE::TESForm::LookupByID(static_cast<RE::FormID>(a_formId)) : nullptr;
+            auto*       person = form ? form->As<RE::Actor>() : nullptr;
+            const char* name = person ? person->GetDisplayFullName() : form ? form->GetName() : nullptr;
             return name ? name : "";
         }
 
@@ -185,6 +194,11 @@ namespace SNRom::Decorators {
             if (Display::MarriedToPlayer(a_formId, a_row.engine, a_row.batch) || Marriage::Engaged(a_formId)) {
                 return false;
             }
+            // AN EX, NOT YET (2.7; the author, D8): 30 game days after the
+            // divorce before the same two may marry again.
+            if (Divorce::RemarryWait(a_formId) > 0.0f) {
+                return false;
+            }
             return Marriage::MayMarryAnother();
         }
 
@@ -206,8 +220,39 @@ namespace SNRom::Decorators {
                 out["officiant"] = FormName(record.value("officiant", 0));
                 out["ringFromPlayer"] = FormName(record.value("ringFromPlayer", 0));
                 out["ringToPlayer"] = FormName(record.value("ringToPlayer", 0));
+                // THEIR WEDDING DAY (2.7; the author, 2026-12-13: "Spouses
+                // should be aware of their own wedding anniversary date").
+                // The date in words, whole years married, and the days until
+                // it next comes round (0 today); "" and -1 when the day is
+                // not known (an import from MARAS).
+                const auto wedding = record.value("weddingDay", 0.0f);
+                const auto state = record.value("state", std::string{});
+                const auto now = Dates::Today();
+                out["weddingDate"] = "";
+                out["marriedYears"] = 0;
+                out["anniversaryIn"] = -1;
+                if (wedding > 0.0f && now && (state == "married" || state == "separated")) {
+                    const auto date = Dates::OfGameDay(wedding, *now);
+                    out["weddingDate"] = Dates::Words(date);
+                    out["marriedYears"] = Dates::YearsBetween(date, now->date);
+                    out["anniversaryIn"] = Dates::DaysUntilYearly(date, now->date);
+                    out["marriedToday"] = std::floor(wedding) == std::floor(now->gameDay) ? 1 : 0;
+                }
             }
+            // What the player's spouses call one another (2.7, the setting
+            // coSpouseTerm): "" for no word of their own.
+            out["coSpouseTerm"] = Settings::CoSpouseTerm();
+            out["coSpouseTermPlural"] = Settings::CoSpouseTermPlural();
             out["canAccept"] = CanAccept(a_formId, a_row) ? 1 : 0;
+            // DIVORCE (2.7, DV1-DV3): the matter between them, an object
+            // always so a prompt tests divorce.exists; and the days before an
+            // ex may be married again.
+            auto divorce = Divorce::Of(a_formId);
+            if (divorce.is_object()) {
+                divorce["exists"] = 1;
+            }
+            out["divorce"] = divorce.is_object() ? std::move(divorce) : json{ { "exists", 0 } };
+            out["remarryWait"] = static_cast<std::int32_t>(std::ceil(Divorce::RemarryWait(a_formId)));
             // 2.6: their marriage left to their own mod; 0330 then says
             // nothing of proposals, and none of our marriage is offered.
             out["elsewhere"] = Marriage::Elsewhere(a_formId) ? 1 : 0;
@@ -290,6 +335,10 @@ namespace SNRom::Decorators {
                 { "romanceNA", Applicability(a_formId, a_row) },
                 { "physMinTier", n[Model::kPhysMinTier] },
                 { "otherPartners", OtherPartners(a_row) },
+                // wpm124: whole game days known (-1 no join date), and the
+                // wait before someone possessive can be brought round.
+                { "daysKnown", Joined::DaysKnown(a_formId) },
+                { "shareWait", Joined::kShareWaitDays },
                 { "stance", n[Model::kStance] },
                 { "blkDrawn", bio & 1 },
                 { "blkAttach", (bio & 4) >> 2 },
@@ -437,6 +486,19 @@ namespace SNRom::Decorators {
             out["kiss"] = (Ceremony::Parts() & WeddingPlan::kKiss) ? 1 : 0;
             out["rings"] = (Ceremony::Parts() & WeddingPlan::kRings) ? 1 : 0;
         }
+        // DIVORCE (2.7, DV2): whom the player is married to, so a jarl or a
+        // priest knows a petition is theirs to hear. Names and whether they
+        // are separated; nothing more of the marriage.
+        json wed = json::array();
+        for (const auto state : { Marriage::State::kMarried, Marriage::State::kSeparated }) {
+            for (const auto id : Marriage::WithState(state)) {
+                const auto name = FormName(id);
+                if (!name.empty() && id != static_cast<std::int32_t>(a_actor->GetFormID())) {
+                    wed.push_back(json{ { "name", name }, { "separated", state == Marriage::State::kSeparated ? 1 : 0 } });
+                }
+            }
+        }
+        out["married"] = std::move(wed);
         return out.dump(-1, ' ', false, json::error_handler_t::replace);
     }
 
@@ -549,6 +611,8 @@ namespace SNRom::Decorators {
         for (const auto& [name, ok] : marriage) {
             SKSE::log::info("Decorators: native {} {}", name, ok ? "registered" : "REFUSED");
         }
+        // 2.7, E1: snrom_may, for action eligibility (SkyrimNet API 18).
+        May::Register(api);
         return g_active;
     }
 

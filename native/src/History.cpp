@@ -206,6 +206,19 @@ namespace SNRom::History {
         return true;
     }
 
+    std::optional<float> Oldest(std::int32_t a_formId) {
+        const std::scoped_lock lock{ g_lock };
+        const auto it = g_bonds.find(static_cast<std::uint32_t>(a_formId));
+        if (it == g_bonds.end() || it->second.empty()) {
+            return std::nullopt;
+        }
+        float oldest = it->second.front().day;
+        for (const auto& e : it->second) {
+            oldest = std::min(oldest, e.day);
+        }
+        return oldest;
+    }
+
     nlohmann::json Recent(std::int32_t a_formId) {
         auto out = nlohmann::json::array();
         const std::scoped_lock lock{ g_lock };

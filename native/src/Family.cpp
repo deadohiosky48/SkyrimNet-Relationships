@@ -3,6 +3,7 @@
 #include "PCH.h"
 
 #include "Marriage.h"
+#include "Settings.h"
 
 #include <cctype>
 #include <map>
@@ -245,8 +246,14 @@ namespace SNRom::Family {
             // The other parent: whichever of the two is not the player.
             const auto mother = k.value("mother", std::string{});
             const auto father = k.value("father", std::string{});
-            const auto other = _stricmp(mother.c_str(), me.c_str()) == 0 ? father : mother;
+            const bool youMother = _stricmp(mother.c_str(), me.c_str()) == 0;
+            const auto other = youMother ? father : mother;
+            // 2.7: by reference too, for the read API's dates (Dates.cpp);
+            // 0 when Kinship records none.
+            const auto otherId = k.value(youMother ? "fatherId" : "motherId", std::uint32_t{ 0 });
             out.push_back({ { "name", k.value("name", "") },
+                            { "refId", k.value("refId", std::uint32_t{ 0 }) },
+                            { "otherParentId", otherId },
                             { "child", k.value("child", "") },
                             { "born", k.value("born", 0.0) },
                             { "bornKnown", k.value("bornKnown", false) },
@@ -353,6 +360,27 @@ namespace SNRom::Family {
         } else if (key == "brotherhusband" || key == "brotherhusbands" || key == "cohusband" || key == "cohusbands" ||
                    key == "cospouse" || key == "cospouses") {
             spouseSex = key.starts_with("brother") || key.starts_with("cohusband") ? 0 : -1, coSpouse = true;
+        } else {
+            // THE PLAYER'S OWN WORD (2.7, the setting coSpouseTerm): any
+            // other spouse, whatever their sex; the player chose the word.
+            const auto squeeze = [](const std::string& a_word) {
+                std::string out;
+                for (const char c : a_word) {
+                    if (c != ' ' && c != '-') {
+                        out += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                    }
+                }
+                return out;
+            };
+            std::string lowerKey;
+            for (const char c : key) {
+                lowerKey += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            }
+            const auto one = squeeze(Settings::CoSpouseTerm());
+            const auto many = squeeze(Settings::CoSpouseTermPlural());
+            if (!one.empty() && (lowerKey == one || lowerKey == many)) {
+                spouseSex = -1, coSpouse = true;
+            }
         }
         if (spouseSex != -2) {
             const bool ofPlayer = a_of->IsPlayerRef();
@@ -545,7 +573,7 @@ namespace SNRom::Family {
         }
     }
 
-    nlohmann::json Tree() {
+    nlohmann::json Tree(bool a_log) {
         auto*       player = RE::PlayerCharacter::GetSingleton();
         auto*       playerBase = player ? player->GetActorBase() : nullptr;
         const char* you = player ? player->GetName() : nullptr;
@@ -662,7 +690,7 @@ namespace SNRom::Family {
             // having a body means, as the card's family list already says.
             // The reference is kept, so the card still opens.
             const bool inWorld = body != nullptr || k.value("inWorld", false);
-            if (ref && !body) {
+            if (ref && !body && a_log) {
                 SKSE::log::info("Family tree: {} has a body by Kinship ({:08X}) that is not loaded here",
                                 k.value("name", ""), ref);
             }
@@ -808,8 +836,10 @@ namespace SNRom::Family {
                             { "elders", std::move(p.elders) },
                             { "siblings", std::move(p.siblings) } });
         }
-        SKSE::log::info("Family tree: {} branches, {} of the player's children, {} people in all", out.size(),
-                        children, seen.size() - (playerBase ? 1 : 0) + kinNames.size());
+        if (a_log) {
+            SKSE::log::info("Family tree: {} branches, {} of the player's children, {} people in all", out.size(),
+                            children, seen.size() - (playerBase ? 1 : 0) + kinNames.size());
+        }
         return { { "you", { { "formId", 0x14 }, { "name", me }, { "sex", SexWord(playerBase) } } },
                  { "partners", std::move(out) } };
     }

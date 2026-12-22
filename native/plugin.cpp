@@ -1,5 +1,7 @@
 #include "PCH.h"
 
+#include "src/Api.h"
+#include "src/SAHold.h"
 #include "src/Ceremony.h"
 #include "src/Cosave.h"
 #include "src/Dashboard.h"
@@ -68,6 +70,8 @@ namespace {
             SNRom::WeddingPlan::Start();
             SNRom::Ceremony::Register();
             SNRom::PlanJudge::Register();
+            SNRom::Api::Register();
+            SNRom::SAHold::Resolve();
             SNRom::RingCatalog::StockJewelers();
             break;
         // Positions are real once a save has loaded: who is here now.

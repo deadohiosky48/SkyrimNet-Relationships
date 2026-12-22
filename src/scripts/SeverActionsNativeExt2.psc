@@ -47,3 +47,8 @@ String Function BioApi_GetContent(String asKey) Global Native
 ; leaves them unbound, which reads False.
 Bool Function Native_Outfit_IsSystemEnabled() Global Native
 Bool Function Native_OutfitSlot_IsActivePresetHeld(Actor akActor) Global Native
+
+; Followers (2.7): SeverActions' per-save settings row, read as it reads its
+; own. "frameworkMode": 0 SeverActions leads followers, 1 Tracking (another
+; framework leads, SeverActions registers). 0 for a key it does not know.
+Int Function Settings_GetInt(String asKey) Global Native

@@ -8,24 +8,50 @@
 
 namespace SNRom::Display {
 
-    bool Following(std::int32_t a_formId, const EngineFacts& a_engine, const BatchFacts& a_batch) {
-        // SNRom_Bridge.IsFollowing(Actor akActor)
+    const char* FollowingBy(std::int32_t a_formId, const EngineFacts& a_engine, const BatchFacts& a_batch) {
+        // SNRom_Bridge.FollowingBy(Actor akActor)
         //
+        //   If akActor == None || akActor.IsDead()
+        //       Return ""
+        //   EndIf
+        if (a_engine.dead) {
+            return "";
+        }
+        //   Bool sever = SeverActionsPresent()
+        //   Bool onRoster = sever && SeverActionsNativeExt.Native_GetIsFollower(akActor)
+        const bool onRoster = a_batch.sever && a_batch.severFollowers.contains(a_formId);
+        //   If sever && SNRom_SABio.FollowerFrameworkMode() == 0
+        //       If onRoster
+        //           Return "severactions"
+        //       EndIf
+        //       Return ""
+        //   EndIf
+        if (a_batch.sever && a_batch.severLeads) {
+            return onRoster ? "severactions" : "";
+        }
         //   If akActor.IsPlayerTeammate()
-        //       Return True
+        //       Return "teammate"
         //   EndIf
         if (a_engine.teammate) {
-            return true;
+            return "teammate";
         }
-        //   If SeverActionsPresent() && SeverActionsNativeExt.Native_GetIsFollower(akActor)
-        //       Return True
+        //   If onRoster
+        //       Return "severactions"
         //   EndIf
-        if (a_batch.sever && a_batch.severFollowers.contains(a_formId)) {
-            return true;
+        if (onRoster) {
+            return "severactions";
         }
         //   Faction cff = Game.GetFormFromFile(0x0005C84E, "Skyrim.esm") as Faction
-        //   Return cff != None && akActor.IsInFaction(cff)
-        return a_engine.followerFaction;
+        //   If cff != None && akActor.GetFactionRank(cff) >= 0
+        //       Return "faction"
+        //   EndIf
+        //   Return ""
+        return a_engine.followerFaction ? "faction" : "";
+    }
+
+    bool Following(std::int32_t a_formId, const EngineFacts& a_engine, const BatchFacts& a_batch) {
+        // SNRom_Bridge.IsFollowing: Return FollowingBy(akActor) != ""
+        return *FollowingBy(a_formId, a_engine, a_batch) != '\0';
     }
 
     bool MarriedToPlayer(std::int32_t a_formId, const EngineFacts& a_engine, const BatchFacts& a_batch) {

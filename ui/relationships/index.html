@@ -4,21 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Relationships</title>
+<link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<!-- Everything here is local: the page is served from mod:// in game, with no
-     network. No CDN, no web font, no remote image. -->
+<!-- Everything here is local: the page is served from the game's own files,
+     with no network. No CDN, no remote image; the fonts are in typefaces/.
+     The look is theme.css, shared with Kinship (docs/UI_THEME.md). -->
 <div class="panel" id="panel">
   <header class="head">
+    <!-- THE LOGO (2.7), where Kinship's sits: the rings and the wordmark, cut
+         from the mod's title art without its glow, and a tag line. -->
+    <h1 class="brand">
+      <img class="brand-emblem" src="img/emblem.png" alt="">
+      <img class="brand-word" src="img/wordmark.png" alt="Relationships">
+      <span class="brand-tag" data-t="app.tagline">Your bonds</span>
+    </h1>
     <div class="head-title">
-      <h1>Relationships</h1>
       <p class="head-sub" id="summary" aria-live="polite" data-t="app.waiting">Waiting for the game&hellip;</p>
     </div>
     <button type="button" class="btn btn-quiet head-btn" id="tree-btn" data-t="app.tree.button">Family tree</button>
     <button type="button" class="btn btn-quiet head-btn" id="calendar-btn" data-t="app.calendar.button">Calendar</button>
+    <button type="button" class="icon-btn" id="settings-btn" title="Theme and size" data-t-title="app.settings.title" aria-label="Theme and size" data-t-aria-label="app.settings.title" aria-expanded="false" aria-controls="settings">&#9881;</button>
     <button type="button" class="icon-btn" id="close-btn" title="Close (Esc)" data-t-title="app.close.title" aria-label="Close the dashboard" data-t-aria-label="app.close.aria">&times;</button>
   </header>
+
+  <!-- THE LOOK (2.7): the theme and the Size, shared with Kinship's rules and
+       kept by the DLL (display.js, native/src/UiPrefs.h). -->
+  <div class="settings" id="settings" role="dialog" aria-labelledby="settings-title" hidden>
+    <h3 class="h" id="settings-title" data-t="settings.title">Look</h3>
+    <div class="eyebrow" data-t="settings.theme">Theme</div>
+    <div class="swatches" id="swatches"></div>
+    <div class="eyebrow size-label"><span data-t="settings.size">Size</span> <span class="num" id="size-value">100%</span></div>
+    <input type="range" class="size-range" id="size-range" min="70" max="160" step="5" value="100" aria-label="Size" data-t-aria-label="settings.size">
+    <div class="size-ends"><span data-t="settings.smaller">Smaller</span><button type="button" class="btn btn-quiet btn-sm" id="size-reset" data-t="settings.reset">Reset</button><span data-t="settings.larger">Larger</span></div>
+  </div>
 
   <!-- How current the roster is (snapshot.roster, WP2). Hidden when it is. -->
   <p class="roster-status" id="roster-status" role="status" hidden></p>

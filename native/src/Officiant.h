@@ -66,4 +66,19 @@ namespace SNRom::Officiant {
     // the betrothed, someone engaged to the player is here, and the household
     // rule allows one more spouse (spec 5.4).
     bool CanBless(RE::Actor* a_actor);
+
+    // THE HOLDS, FOR A DIVORCE (2.7, DV2). Numbered as the jarls' table in
+    // Officiant.cpp: 0 Whiterun, 1 Solitude, 2 Windhelm, 3 Riften,
+    // 4 Markarth, 5 Falkreath, 6 Morthal, 7 Dawnstar, 8 Winterhold.
+    inline constexpr int kHoldCount = 9;
+    // The hold's name as its people say it ("Whiterun"); "" out of range.
+    const char* HoldName(int a_hold);
+    // The hold a jarl rules now, -1 for anyone who is not one of a hold's own
+    // jarls, or is exiled. Main thread.
+    int HoldOf(RE::Actor* a_actor);
+    // The hold a_actor is in now, from their location and its parents, -1
+    // when none is found (somewhere outside any hold's records). Main thread.
+    int HoldWhere(RE::Actor* a_actor);
+    // Who rules a hold now, of its own jarls; null when none lives. Main thread.
+    RE::Actor* RulerOf(int a_hold);
 }

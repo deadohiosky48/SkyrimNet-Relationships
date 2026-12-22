@@ -128,6 +128,8 @@ async function openByName(page, name) {
   await page.waitForFunction((n) => { const h = document.querySelector(".detail h2"); return h && h.textContent === n; }, name);
   await page.fill("#f-text", "");
 }
+// The card's tabs (2.7): About them, Actions, Developer.
+const cardTab = (page, id) => page.click(`#card-tab-${id}`);
 const rowCount = (page) => page.evaluate(() => document.querySelectorAll(".row:not([hidden])").length);
 const countText = (page) => page.textContent("#count");
 
@@ -326,7 +328,7 @@ async function main() {
     const pcs = getComputedStyle(panelEl);
     return {
       vw: root.clientWidth, vh: window.innerHeight, narrow: root.classList.contains("is-narrow"),
-      fontPx: parseFloat(cs.fontSize), t: parseFloat(cs.getPropertyValue("--t")), rowH: parseFloat(cs.getPropertyValue("--row-h")),
+      fontPx: parseFloat(cs.fontSize), rowH: parseFloat(cs.getPropertyValue("--row-h")),
       rowBox: row ? row.getBoundingClientRect().height : 0,
       nameFont: row ? parseFloat(getComputedStyle(row.querySelector(".name")).fontSize) : 0,
       natural: parseFloat(cs.getPropertyValue("--roster-w")),
@@ -343,7 +345,9 @@ async function main() {
   const near = (a, b, tol = 1) => Math.abs(a - b) <= tol;
   // What display.js makes of a scale: Auto is the view's height over 1080,
   // kept between 75% and 200%.
-  const expectedPx = (scale, vh) => 16 * (scale === "auto" ? Math.max(0.75, Math.min(2, vh / 1080)) : scale / 100);
+  // display.js: 16px at 1080 lines, following the height (0.75 to 3), times
+  // the player's Size (a factor, 1 is 100%).
+  const expectedPx = (scale, vh) => 16 * Math.max(0.75, Math.min(3, vh / 1080)) * scale;
 
   // The layout rules, checked wherever the page is drawn.
   function checkLayout(L, label) {
@@ -378,44 +382,72 @@ async function main() {
     }
   }
 
-  await test("settings.scale and settings.textSize: an open dashboard follows a saved change at once", async () => {
+  await test("settings.theme and settings.scale: an open dashboard follows a change at once", async () => {
     const vp = { width: 2560, height: 1440 };
     const t = await openPage(browser, base, vp, mockUrl(base, "states"));
     await ready(t.page);
     let L = await layoutOf(t.page);
-    assert(near(L.fontPx, expectedPx("auto", 1440), 0.01) && L.t === 1, `Auto at 1440 lines should be 133%: ${L.fontPx}px, --t ${L.t}`);
-    checkLayout(L, "2560x1440 auto");
+    assert(near(L.fontPx, expectedPx(1, 1440), 0.01), `100% at 1440 lines should be 133% of 16px: ${L.fontPx}px`);
+    assert(await t.page.evaluate(() => document.documentElement.getAttribute("data-theme")) === "hearth", "the default theme is not Hearth");
+    checkLayout(L, "2560x1440 100%");
     const rowsBefore = await rowCount(t.page);
-    // Saved in the game's panel: the DLL's watcher sends a snapshot carrying it.
-    await t.page.evaluate(() => window.__snromMock.settings({ scale: 100 }));
+    // The DLL sends what it keeps in every snapshot.
+    await t.page.evaluate(() => window.__snromMock.settings({ scale: 0.75, theme: "vellum" }));
     await t.page.waitForFunction(() => parseFloat(getComputedStyle(document.documentElement).fontSize) === 16);
     L = await layoutOf(t.page);
-    assert(near(L.rowH, 74, 0.5), `100%: rows should be 74px (the record and its last change), are ${L.rowH}`);
-    checkLayout(L, "2560x1440 100%");
-    await t.page.evaluate(() => window.__snromMock.settings({ textSize: "larger" }));
-    await t.page.waitForFunction(() => document.documentElement.style.getPropertyValue("--t") === "1.3");
-    L = await layoutOf(t.page);
-    assert(near(L.fontPx, 16, 0.01) && near(L.nameFont, 16 * 1.3, 0.05), `Larger text on 100%: root ${L.fontPx}px, a name ${L.nameFont}px`);
-    assert(near(L.rowH, Math.round(74 * 1.3), 0.5), `Larger text: the rows grow with it, ${L.rowH}px`);
-    checkLayout(L, "2560x1440 100% larger");
-    await shot(t.page, "display-live-100-larger-2560x1440.png");
-    await t.page.evaluate(() => window.__snromMock.settings({ scale: "auto", textSize: "normal" }));
-    await t.page.waitForFunction(() => document.documentElement.style.getPropertyValue("--t") === "1");
-    L = await layoutOf(t.page);
-    assert(near(L.fontPx, expectedPx("auto", 1440), 0.01), `back to Auto: ${L.fontPx}px`);
+    assert(near(L.rowH, 74, 0.5), `16px: rows should be 74px (the record and its last change), are ${L.rowH}`);
+    assert(await t.page.evaluate(() => document.documentElement.getAttribute("data-theme")) === "vellum", "the theme did not follow the snapshot");
+    checkLayout(L, "2560x1440 75% vellum");
+    await shot(t.page, "display-live-vellum-2560x1440.png");
+    await t.page.evaluate(() => window.__snromMock.settings({ scale: 1, theme: "hearth" }));
+    await t.page.waitForFunction((px) => Math.abs(parseFloat(getComputedStyle(document.documentElement).fontSize) - px) < 0.01, expectedPx(1, 1440));
     assert(await rowCount(t.page) === rowsBefore, "the roster lost rows across the changes");
-    // A value this page does not know is a newer DLL: the setting stays put.
+    // A newer DLL's values: an unknown theme is Hearth, an unknown size keeps the Size.
     const kept = await t.page.evaluate(() => {
-      window.SNRomUI.display.apply({ settings: { scale: "huge", textSize: "enormous" } });
-      return [window.SNRomUI.display.scale(), window.SNRomUI.display.textSize()];
+      window.SNRomUI.display.apply({ settings: { theme: "neon", scale: "huge" } });
+      return [window.SNRomUI.display.theme(), window.SNRomUI.display.scale()];
     });
-    assert(kept[0] === "auto" && kept[1] === "normal", `an unknown setting was taken: ${kept}`);
+    assert(kept[0] === "hearth" && kept[1] === 1, `an unknown setting was taken: ${kept}`);
     await finish(t, "display-live");
   });
 
-  await test("settings.scale: Auto follows the view's height, within 75% to 200%; a fixed scale ignores it", async () => {
-    for (const [vp, scale] of [[{ width: 1280, height: 720 }, "auto"], [{ width: 1920, height: 1080 }, "auto"],
-      [{ width: 3840, height: 2160 }, "auto"], [{ width: 5120, height: 2880 }, "auto"], [{ width: 2560, height: 1440 }, 90]]) {
+  await test("the gear: a theme and a Size, applied at once, sent to the game, and Escape closes only it", async () => {
+    const vp = { width: 1920, height: 1080 };
+    const t = await openPage(browser, base, vp, mockUrl(base, "states"));
+    await ready(t.page);
+    await openByName(t.page, "Sabeth Rimeholt");
+    await t.page.click("#settings-btn");
+    await t.page.waitForSelector("#settings:not([hidden]) .swatch");
+    assert((await t.page.$$("#settings .swatch")).length === 6, "the gear does not offer six themes");
+    assert(await t.page.evaluate(() => document.activeElement.classList.contains("swatch")), "focus did not move into the gear");
+    await t.page.click('#settings .swatch[data-theme-id="frost"]');
+    assert(await t.page.evaluate(() => document.documentElement.getAttribute("data-theme")) === "frost", "the theme did not change at once");
+    let log = await lastLog(t.page);
+    assert(log.kind === "uiPrefs" && log.payload.theme === "frost", `theme not sent: ${JSON.stringify(log)}`);
+    await t.page.evaluate(() => { const r = document.getElementById("size-range"); r.value = "130"; r.dispatchEvent(new Event("input")); r.dispatchEvent(new Event("change")); });
+    await t.page.waitForFunction(() => Math.abs(parseFloat(getComputedStyle(document.documentElement).fontSize) - 20.8) < 0.01);
+    log = await lastLog(t.page);
+    assert(log.kind === "uiPrefs" && log.payload.scale === 1.3, `size not sent: ${JSON.stringify(log)}`);
+    assert(await t.page.textContent("#size-value") === "130%", "the Size label did not follow");
+    checkLayout(await layoutOf(t.page), "1920x1080 130% frost");
+    await shot(t.page, "gear-frost-1920x1080.png");
+    await t.page.keyboard.press("Escape");
+    assert(await t.page.isHidden("#settings"), "Escape did not close the gear");
+    assert(await t.page.isVisible(".detail h2"), "Escape closed the card along with the gear");
+    // What the game kept comes back with the next snapshot.
+    await t.page.evaluate(() => window.__snromMock.use("dev-save"));
+    await t.page.waitForFunction(() => document.documentElement.getAttribute("data-theme") === "frost");
+    await t.page.click("#settings-btn");
+    await t.page.click("#size-reset");
+    await t.page.waitForFunction(() => parseFloat(getComputedStyle(document.documentElement).fontSize) === 16);
+    await t.page.mouse.click(5, 5);
+    assert(await t.page.isHidden("#settings"), "a click beside the gear did not close it");
+    await finish(t, "gear");
+  });
+
+  await test("settings.scale: the page follows the view's height, 75% to 300%, times the player's Size", async () => {
+    for (const [vp, scale] of [[{ width: 1280, height: 720 }, 1], [{ width: 1920, height: 1080 }, 1],
+      [{ width: 3840, height: 2160 }, 1], [{ width: 5120, height: 2160 }, 1], [{ width: 5120, height: 2880 }, 1], [{ width: 2560, height: 1440 }, 0.9]]) {
       const t = await openPage(browser, base, vp, mockUrl(base, "states", `&scale=${scale}`));
       await ready(t.page);
       const L = await layoutOf(t.page);
@@ -428,8 +460,8 @@ async function main() {
   // THE WIDE-SCREEN EVIDENCE: the dev save with a bond open, at each size the
   // author named, at Auto and at 150%.
   const WIDE = [{ width: 1920, height: 1080 }, { width: 2560, height: 1440 }, { width: 3440, height: 1440 }, { width: 5120, height: 1440 }];
-  for (const scale of ["auto", 150]) {
-    await test(`wide screens at ${scale === "auto" ? "Auto" : scale + "%"}: the list keeps its width, the detail takes the rest, then even margins`, async () => {
+  for (const scale of [1, 1.5]) {
+    await test(`wide screens at ${Math.round(scale * 100)}%: the list keeps its width, the detail takes the rest, then even margins`, async () => {
       for (const vp of WIDE) {
         const t = await openPage(browser, base, vp, mockUrl(base, "dev-save", `&scale=${scale}`));
         await ready(t.page);
@@ -444,16 +476,20 @@ async function main() {
     });
   }
 
-  await test("settings.textSize: Large and Larger grow the text and its columns, never cutting a label short", async () => {
-    for (const [vp, text] of [[VIEWPORTS[0], "large"], [VIEWPORTS[0], "larger"], [VIEWPORTS[1], "larger"]]) {
+  // 130% is the old Larger text. Past it, on a 16:9 screen, the nine
+  // columns outgrow the panel and the name column gives way first, by
+  // design (an ellipsis, the full name in the card).
+  await test("settings.scale: a larger Size grows the text and its columns, never cutting a label short", async () => {
+    for (const [vp, scale] of [[VIEWPORTS[0], 1.3], [VIEWPORTS[1], 1.3]]) {
       for (const mock of ["states", "dev-save"]) {
-        const t = await openPage(browser, base, vp, mockUrl(base, mock, `&text=${text}${DEV}`));
+        const t = await openPage(browser, base, vp, mockUrl(base, mock, `&scale=${scale}${DEV}`));
         await ready(t.page);
         const L = await layoutOf(t.page);
-        assert(L.t === (text === "large" ? 1.15 : 1.3), `${text}: --t is ${L.t}`);
-        checkLayout(L, `${mock} ${vpName(vp)} ${text}`);
-        if (mock === "dev-save" && vp === VIEWPORTS[0] && text === "larger") await shot(t.page, `text-larger-${vpName(vp)}.png`);
-        await finish(t, `text-${mock}-${text}`);
+        const pct = Math.round(scale * 100);
+        assert(near(L.fontPx, expectedPx(scale, vp.height), 0.01), `${pct}%: ${L.fontPx}px`);
+        checkLayout(L, `${mock} ${vpName(vp)} ${pct}%`);
+        if (mock === "dev-save" && scale === 1.3) await shot(t.page, `size-130-${vpName(vp)}.png`);
+        await finish(t, `size-${mock}-${pct}`);
       }
     }
   });
@@ -687,6 +723,11 @@ async function main() {
       }
       assert(!(await t.page.isVisible("#devtools-btn")), "the Developer tools button shows in player mode");
       assert(text.indexOf("Developer tools") < 0, "the detail has a Developer tools section in player mode");
+      assert(!(await t.page.$("#card-tab-developer")), "the card has a Developer tab in player mode");
+      assert(!(await t.page.$(".detail .act-calls")), "the card shows script calls in player mode");
+      for (const op of ["ReseedActor", "ReauthorCharacter", "SetCharacterField"]) {
+        assert(await t.page.$(`.detail button[data-op="${op}"]`) === null, `the repair ${op} shown in player mode`);
+      }
       // prose.address reads "Calls you", with its hint; the word Address is gone.
       const labels = await t.page.evaluate(() => Array.prototype.map.call(document.querySelectorAll(".detail .prose .k"), (e) => e.textContent));
       assert(JSON.stringify(labels) === JSON.stringify(["Why", "Limit", "Calls you"]), `prose labels: ${labels}`);
@@ -721,16 +762,25 @@ async function main() {
         "Owed.", "Sparked on day", "Interested"]) {
         assert(text.indexOf(want) >= 0, `developer detail lacks "${want}"`);
       }
-      // The developer tools ride the same switch, in their own labelled
-      // section, never among the repairs, and work from their buttons.
-      const sections = await t.page.evaluate(() => Array.prototype.map.call(document.querySelectorAll(".detail .sec"), (s) => ({
-        title: s.querySelector("h3").textContent,
-        ops: Array.prototype.map.call(s.querySelectorAll("button[data-op]"), (b) => b.getAttribute("data-op")),
-      })));
-      const repairs = sections.find((s) => s.title === "Repairs"), tools = sections.find((s) => s.title === "Developer tools");
-      assert(repairs && tools, `detail sections: ${sections.map((s) => s.title)}`);
+      // The repairs and the developer tools ride the same switch, on the
+      // card's Developer tab (2.7), each in its own labelled section; the
+      // Actions tab has neither.
+      const panes = await t.page.evaluate(() => {
+        const ops = (root) => Array.prototype.map.call(root.querySelectorAll("button[data-op]"), (b) => b.getAttribute("data-op"));
+        const pane = (id) => document.querySelector(`.card-pane[aria-labelledby="card-tab-${id}"]`);
+        return {
+          tabs: Array.prototype.map.call(document.querySelectorAll(".card-tabs .tab"), (b) => b.textContent),
+          actions: ops(pane("actions")),
+          sections: Array.prototype.map.call(pane("developer").querySelectorAll(".sec"), (s) => ({ title: s.querySelector("h3").textContent, ops: ops(s) })),
+        };
+      });
+      assert(JSON.stringify(panes.tabs) === JSON.stringify(["About them", "Actions", "Developer"]), `card tabs: ${panes.tabs}`);
+      const repairs = panes.sections.find((s) => s.title === "Repairs"), tools = panes.sections.find((s) => s.title === "Developer tools");
+      assert(repairs && tools, `developer tab sections: ${panes.sections.map((s) => s.title)}`);
+      assert(JSON.stringify(repairs.ops) === JSON.stringify(["ReseedActor", "ReauthorCharacter", "SetCharacterField"]), `repairs: ${repairs.ops}`);
       assert(JSON.stringify(tools.ops) === JSON.stringify(["RequestSparkNow", "UnsparkActor", "ForceDriftReview", "SetMarriageState"]), `developer tools: ${tools.ops}`);
-      assert(!repairs.ops.some((op) => tools.ops.indexOf(op) >= 0), `a developer tool among the repairs: ${repairs.ops}`);
+      assert(!panes.actions.some((op) => repairs.ops.indexOf(op) >= 0 || tools.ops.indexOf(op) >= 0), `a repair or tool among the actions: ${panes.actions}`);
+      await cardTab(t.page, "developer");
       assert(await t.page.isVisible("#devtools-btn"), "no Developer tools button in developer mode");
       if (vp.width >= 1600) {
         await t.page.evaluate(() => { const s = document.querySelector(".detail-scroll"); s.scrollTop = s.scrollHeight; });
@@ -757,12 +807,15 @@ async function main() {
   });
 
   await test("actions: every exposed repair reaches the mock host and comes back", async () => {
-    const t = await openPage(browser, base, VIEWPORTS[1], mockUrl(base, "states"));
+    // The repairs are on the card's Developer tab (2.7), so the developer view.
+    const t = await openPage(browser, base, VIEWPORTS[1], mockUrl(base, "states", DEV));
     await ready(t.page);
     const id = (name) => mockData.states.bonds.find((b) => b.subject.name === name).subject.formId;
 
-    // Re-read: dispatched, answered, then the late notice.
+    // Re-read: dispatched, answered, then the late notice. The tab stays
+    // from one person to the next.
     await openByName(t.page, "Sabeth Rimeholt");
+    await cardTab(t.page, "developer");
     await t.page.click('button[data-op="ReseedActor"]');
     await waitToast(t.page, "Re-reading the record for Sabeth Rimeholt");
     let log = await lastLog(t.page);
@@ -818,6 +871,7 @@ async function main() {
 
     // Remove from roster: confirmation, then they are gone.
     await openByName(t.page, "Liesl Saltmarch");
+    await cardTab(t.page, "actions");
     await t.page.click('button[data-op="UnenrollActor"]');
     await t.page.click("#dialog-confirm");
     await waitToast(t.page, "is off the roster");
@@ -826,10 +880,13 @@ async function main() {
 
     // Developer tools are listed for the native table but not shown in player
     // mode...
-    await openByName(t.page, "Sabeth Rimeholt");
+    const p = await openPage(browser, base, VIEWPORTS[1], mockUrl(base, "states"));
+    await ready(p.page);
+    await openByName(p.page, "Sabeth Rimeholt");
     for (const op of ["RequestSparkNow", "UnsparkActor", "ForceDriftReview"]) {
-      assert(await t.page.$(`button[data-op="${op}"]`) === null, `${op} is exposed`);
+      assert(await p.page.$(`button[data-op="${op}"]`) === null, `${op} is exposed`);
     }
+    await finish(p, "actions-player");
     // ...and still answer when asked through the bridge.
     const dev = await t.page.evaluate(async (ids) => {
       const r1 = await snrom.request("action", { op: "RequestSparkNow", subject: ids.eddra, args: [] });
@@ -897,6 +954,7 @@ async function main() {
     await t.page.waitForFunction(() => document.querySelector(".faction-list").textContent.indexOf("None.") >= 0);
     await t.page.click("#dialog-cancel");
     await t.page.click(".row");
+    await cardTab(t.page, "actions");
     await t.page.click('button[data-op="UnenrollActor"]');
     await t.page.waitForSelector('#dialog input[data-faction="Skyrim.esm|01BCC0"]');
     assert((await t.page.$$("#dialog .faction-row")).length === 3, "three factions offered");
@@ -947,7 +1005,7 @@ async function main() {
   await test("questions: every answer inside the box, one row when they fit, else one to a row", async () => {
     const cases = [{ q: "", stacked: false }, { q: "&q=stand", stacked: true }];
     for (const vp of VIEWPORTS) {
-      for (const text of ["", "&text=large"]) {
+      for (const text of ["", "&scale=1.15"]) {
         for (const c of cases) {
           for (const where of ["alone", "over"]) {
             const t = await openPage(browser, base, vp, mockUrl(base, index["default"], `&ask=${where}&seconds=600${c.q}${text}`));
@@ -973,12 +1031,49 @@ async function main() {
     }
   });
 
+  // wpm126: a question can be the first thing the page is ever sent. It is
+  // drawn in the player's theme and Size all the same, like any dialog.
+  await test("questions: the player's theme and size, even before any snapshot", async () => {
+    const fileUrl = pathToFileURL(join(PAGE, "index.html")).href;
+    const t = await openPage(browser, base, VIEWPORTS[0], fileUrl, `
+      window.snromRequest = function () {};
+      window.snromClose = function () {};
+    `);
+    await t.page.waitForFunction(() => typeof window.snromReceive === "function");
+    const seen = await t.page.evaluate(() => {
+      const read = (theme, scale) => {
+        window.snromReceive({ v: 1, kind: "ask", payload: { id: 1, title: "", body: "Who said so?", buttons: ["I did", "They did", "Neither of us"],
+          defaultButton: 2, seconds: 600, standalone: true, look: { theme: theme, scale: scale } } });
+        const css = (e) => getComputedStyle(e);
+        const probe = document.createElement("span");
+        probe.style.color = "var(--accent)";
+        document.body.appendChild(probe);
+        const out = { theme: document.documentElement.getAttribute("data-theme"), px: css(document.documentElement).fontSize,
+          main: css(document.querySelector("#dialog-buttons .btn-accent")).backgroundColor, accent: css(probe).color,
+          panel: css(document.getElementById("dialog")).backgroundImage.indexOf("gradient") >= 0 };
+        probe.remove();
+        window.snromReceive({ v: 1, kind: "askEnd" });
+        return out;
+      };
+      return [["vellum", 1.25], ["frost", 1]].map((x) => ({ want: x, got: read(x[0], x[1]) }));
+    });
+    for (const { want, got } of seen) {
+      assert(got.theme === want[0], `theme ${got.theme}, expected ${want[0]}`);
+      assert(got.px === `${16 * want[1]}px`, `${want[0]}: root ${got.px}, expected ${16 * want[1]}px`);
+      assert(got.main === got.accent, `${want[0]}: the main answer is ${got.main}, the accent ${got.accent}`);
+      assert(got.panel, `${want[0]}: the panel is not the dialogs' own`);
+    }
+    await finish(t, "ask look");
+  });
+
   // The native path, driven the way the DLL will drive it: listeners that
   // appear only after the page has loaded (Prisma registers after DOM ready),
   // text in both directions, and Meridian's object form for the reply.
   await test("native host: late listeners, string envelopes both ways, one close function", async () => {
     const fileUrl = pathToFileURL(join(PAGE, "index.html")).href;
-    const snapText = JSON.stringify({ v: 1, kind: "snapshot", payload: mockData.states });
+    const devStates = JSON.parse(JSON.stringify(mockData.states));
+    devStates.settings.developer = true;  // the repairs are on the Developer tab (2.7)
+    const snapText = JSON.stringify({ v: 1, kind: "snapshot", payload: devStates });
     const t = await openPage(browser, base, VIEWPORTS[1], fileUrl, `
       window.__native = { requests: [], closes: [] };
       setTimeout(function () {
@@ -1002,6 +1097,7 @@ async function main() {
     const first = JSON.parse(reqs[0]);
     assert(first.v === 1 && first.kind === "snapshot" && first.id, `first request ${reqs[0]}`);
     await openByName(t.page, "Sabeth Rimeholt");
+    await cardTab(t.page, "developer");
     await t.page.click('button[data-op="ReseedActor"]');
     await waitToast(t.page, "native saw ReseedActor");
     await waitToast(t.page, "a late answer");

@@ -52,9 +52,7 @@
     });
   });
   function facePx() {
-    var root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    var tv = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t")) || 1;
-    var want = FACE_REM * root * tv * (window.devicePixelRatio || 1);
+    var want = UI.display.textPx(FACE_REM) * (window.devicePixelRatio || 1);
     for (var i = 0; i < FACE_PX.length; i++) if (FACE_PX[i] >= want) return FACE_PX[i];
     return FACE_PX[FACE_PX.length - 1];
   }

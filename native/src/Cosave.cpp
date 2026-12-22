@@ -2,8 +2,11 @@
 
 #include "PCH.h"
 
+#include "Divorce.h"
 #include "History.h"
+#include "Joined.h"
 #include "Marriage.h"
+#include "SAHold.h"
 #include "WeddingPlan.h"
 
 namespace SNRom::Cosave {
@@ -18,6 +21,9 @@ namespace SNRom::Cosave {
             History::Save(a_intfc);
             Marriage::Save(a_intfc);
             WeddingPlan::Save(a_intfc);
+            Divorce::Save(a_intfc);
+            SAHold::Save(a_intfc);
+            Joined::Save(a_intfc);
         }
 
         void Load(SKSE::SerializationInterface* a_intfc) {
@@ -26,6 +32,9 @@ namespace SNRom::Cosave {
             History::Revert();
             Marriage::Revert();
             WeddingPlan::Revert();
+            Divorce::Revert();
+            SAHold::Revert();
+            Joined::Revert();
             std::uint32_t type = 0;
             std::uint32_t version = 0;
             std::uint32_t length = 0;
@@ -40,6 +49,15 @@ namespace SNRom::Cosave {
                 case WeddingPlan::kRecordType:
                     WeddingPlan::Load(a_intfc, version);
                     break;
+                case Divorce::kRecordType:
+                    Divorce::Load(a_intfc, version);
+                    break;
+                case SAHold::kRecordType:
+                    SAHold::Load(a_intfc, version);
+                    break;
+                case Joined::kRecordType:
+                    Joined::Load(a_intfc, version);
+                    break;
                 default:
                     SKSE::log::warn("Co-save: a record of unknown type {:08X} skipped", type);
                     break;
@@ -53,6 +71,9 @@ namespace SNRom::Cosave {
             History::Revert();
             Marriage::Revert();
             WeddingPlan::Revert();
+            Divorce::Revert();
+            SAHold::Revert();
+            Joined::Revert();
         }
     }
 

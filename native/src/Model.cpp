@@ -1,15 +1,19 @@
 #include "Model.h"
+#include "UiPrefs.h"
 
 #include <cstring>
 
 #include "Family.h"
 #include "History.h"
+#include "Joined.h"
 #include "Marriage.h"
+#include "SAHold.h"
 #include "WeddingPlan.h"
 #include "L10n.h"
 #include "Portraits.h"
 
 #include <algorithm>
+#include <ctime>
 #include <format>
 
 namespace SNRom::Model {
@@ -24,6 +28,22 @@ namespace SNRom::Model {
 
         std::int32_t Clamp(std::int32_t a_value, std::int32_t a_low, std::int32_t a_high) {
             return std::clamp(a_value, a_low, a_high);
+        }
+
+        // A real time as this machine's local date and time, in parts the page
+        // words in its own language; null when not known. localtime_s asks
+        // Windows directly and cannot throw (std::chrono's zones did, 2.5.2).
+        json LocalTime(std::int64_t a_seconds) {
+            if (a_seconds <= 0) {
+                return nullptr;
+            }
+            std::tm          local{};
+            const std::time_t secs = static_cast<std::time_t>(a_seconds);
+            if (localtime_s(&local, &secs) != 0) {
+                return nullptr;
+            }
+            return json{ { "year", local.tm_year + 1900 }, { "month", local.tm_mon + 1 }, { "day", local.tm_mday },
+                         { "hour", local.tm_hour },        { "minute", local.tm_min } };
         }
 
         json GameTime(std::int32_t a_minutes) {
@@ -152,7 +172,8 @@ namespace SNRom::Model {
         const Display::StoredFacts stored{ a_n[kOrientation], a_n[kOrientationBasis], a_n[kPlayerKin] == 1 };
         Derived                    d;
         d.name = a_engine.name.empty() ? HexName(a_formId) : a_engine.name;
-        d.following = Display::Following(a_formId, a_engine, a_batch);
+        d.followingBy = Display::FollowingBy(a_formId, a_engine, a_batch);
+        d.following = *d.followingBy != '\0';
         // "Near you": loaded, the presence gate SNRom_Bridge.RequestSparkNow
         // applies (akActor.Is3DLoaded()). The page greys out what needs it.
         d.nearby = a_engine.loaded;
@@ -178,9 +199,13 @@ namespace SNRom::Model {
     }
 
     namespace {
+        // A PERSON'S NAME IS THEIR REFERENCE'S: TESForm::GetName() on an actor in
+        // the world is "", so officiants were told the player was married to
+        // nobody, and a ruling had no one's name on it (wpm126, 2026-12-21).
         std::string FormName(std::int32_t a_formId) {
-            const auto* form = a_formId ? RE::TESForm::LookupByID(static_cast<RE::FormID>(a_formId)) : nullptr;
-            const char* name = form ? form->GetName() : nullptr;
+            auto*       form = a_formId ? RE::TESForm::LookupByID(static_cast<RE::FormID>(a_formId)) : nullptr;
+            auto*       person = form ? form->As<RE::Actor>() : nullptr;
+            const char* name = person ? person->GetDisplayFullName() : form ? form->GetName() : nullptr;
             return name ? name : "";
         }
 
@@ -219,10 +244,17 @@ namespace SNRom::Model {
         bond["subject"]["sex"] = Family::SexOf(a_formId);
         bond["object"] = a_player;
         bond["following"] = a_d.following;
+        // Why (2.7): "severactions", "teammate" or "faction"; null when not.
+        bond["followingBy"] = a_d.following ? json(a_d.followingBy) : json(nullptr);
         bond["nearby"] = a_d.nearby;
         bond["lastFollowingAt"] = GameTime(a_n[kLastFollowingAt]);
-        // No join date exists yet (design 7.3): null until phase 2 stores one.
-        bond["enrollment"] = { { "by", EnrolledBy(a_n) }, { "joinedAt", nullptr } };
+        // THE JOIN DATE (2.7, Joined.h): the game day, whether it is an
+        // estimate, and the real date and time on this machine's clock.
+        const auto joined = Joined::Of(a_formId);
+        bond["enrollment"] = { { "by", EnrolledBy(a_n) },
+                               { "joinedAt", joined ? json(joined->day) : json(nullptr) },
+                               { "joinedEstimated", joined && joined->estimated },
+                               { "joinedReal", joined ? LocalTime(joined->real) : json(nullptr) } };
         // Signed from 2.2 (WP-N): Disliked, Resentful and Enemy are -1 to -3.
         // ESTRANGED is Stranger after being close - a romance that ended, or
         // Friend or better once held - named by history, not by points.
@@ -598,6 +630,22 @@ namespace SNRom::Model {
         // MARAS OR RELATIONSHIPS (2026-10-25): with MARAS installed, MARAS
         // runs marriage, and the page says so.
         snap["playthrough"]["marasOwnsMarriage"] = Marriage::MarasOwns();
+        // WHO DECIDES WHO IS FOLLOWING (2.7; SNRom_Bridge.FollowingBy):
+        // "severactions" when it leads followers, "tracking" when it is in
+        // Tracking mode, "generic" without it; and whether NFF is installed.
+        {
+            auto* data = RE::TESDataHandler::GetSingleton();
+            snap["playthrough"]["followers"] = {
+                { "framework", !m_facts.sever ? "generic" : m_facts.severLeads ? "severactions" : "tracking" },
+                { "nff", data && data->LookupModByName("nwsFollowerFramework.esp") != nullptr }
+            };
+        }
+        // WEDDING GUESTS HELD FROM SEVERACTIONS (2.7, W2): SA's native API
+        // version (0 without it), whether it has the hold, and how many it
+        // holds for us now.
+        snap["playthrough"]["saHold"] = { { "version", SAHold::Version() },
+                                          { "available", SAHold::Available() },
+                                          { "held", SAHold::HeldCount() } };
         // THE CALENDAR (2.5; the author, 2026-10-26): today in Tamriel's own
         // reckoning, so the page can lay out the months and place what the
         // snapshot dates in game days (a wedding's day, a marriage's) on them.
@@ -619,10 +667,11 @@ namespace SNRom::Model {
         snap["strings"] = L10n::Table();
         snap["settings"] = { { "language", L10n::Code() },
                              { "developer", a_overlay.developer },
-                             { "scale", a_overlay.scale == 0 ? json("auto") : json(a_overlay.scale) },
-                             { "textSize", a_overlay.textSize == 2 ? "larger" :
-                                           a_overlay.textSize == 1 ? "large" :
-                                                                     "normal" },
+                             // THE LOOK (2.7; UiPrefs.h): the theme and the
+                             // player's Size, on every snapshot, so the page
+                             // has them on its first frame.
+                             { "theme", UiPrefs::Theme() },
+                             { "scale", UiPrefs::Scale() },
                              // SeverActions' portraits exist (wpm45): the
                              // roster keeps room for a face on each row.
                              { "portraits", Portraits::Available() } };

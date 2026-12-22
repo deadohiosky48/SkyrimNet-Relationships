@@ -8,6 +8,11 @@
    These are the repairs and the re-read that exist today, as the README's
    Troubleshooting section documents them, plus the one new operation 2.0 needs.
 
+   HEADING (2.7, wpm124; the author: "these separate sections need headers
+   ... a user doesn't know what the section is about until they read the
+   text"): what each block on a card is about, in a few words, shown above it.
+   Not the button's words: a heading says the subject, the button the act.
+
    NOT HERE, ON PURPOSE: AcceptRomance, DeclineRomance, ReopenRomance,
    AskTheQuestion and EndRomance. Each one changes the consent gate or the
    stance, and a dashboard button for any of them would let the player answer
@@ -30,6 +35,7 @@
       op: "ReseedActor",
       scope: "bond",
       calls: "SNRom_Bridge.ReseedActor(Actor)",
+      heading: t("action.reseedActor.heading", "Standing"),
       label: t("action.reseedActor.label", "Re-read their standing"),
       help: t("action.reseedActor.help", "Reads their record again and tops their standing up to what it now supports. It can raise them, never lower them."),
       // No follow requirement from 1.9 (WP4): the points are the mod's own,
@@ -39,18 +45,21 @@
       needs: t("action.reseedActor.needs", "Nothing: works wherever they are."),
       needsNearby: false,
       needsFollowing: false,
-      confirm: null
+      confirm: null,
+      repair: true
     },
     {
       op: "ReauthorCharacter",
       scope: "bond",
       calls: "SNRom_Bridge.ReauthorCharacter(Actor)",
+      heading: t("action.reauthorCharacter.heading", "Character"),
       label: t("action.reauthorCharacter.label", "Re-author their character"),
       help: t("action.reauthorCharacter.help", "Writes who they are again from the record: orientation, intimacy, ardor, exclusivity, Why and Limit. What they call you is kept."),
       // Reads by character, not by what is in front of the player; only the
       // crosshair hotkey needs them present (design 12, decided 2026-09-29).
       needs: t("action.reauthorCharacter.needs", "Nothing: works wherever they are."),
       needsNearby: false,
+      repair: true,
       confirm: t("action.reauthorCharacter.confirm", "Their character is written again from the record. How they have changed through play since 2.2 is kept; the old one is written to the log, but there is no undo."),
       // 2.4: the override. Blocks the player chose are otherwise never touched.
       form: "reauthorBlocks",
@@ -61,17 +70,20 @@
       op: "SetCharacterField",
       scope: "bond",
       calls: "SNRom_Bridge.SetCharacterField(Actor, Int field, Int value)",
+      heading: t("action.setCharacterField.heading", "Traits"),
       label: t("action.setCharacterField.label", "Correct one trait"),
       help: t("action.setCharacterField.help", "Writes one trait directly, with no LLM involved. For a single wrong field when the rest are right."),
       needs: t("action.setCharacterField.needs", "Nothing: works wherever they are."),
       needsNearby: false,
       confirm: null,
-      form: "traitField"
+      form: "traitField",
+      repair: true
     },
     {
       op: "SetPlayerHistory",
       scope: "bond",
       calls: "SNRom_Bridge.SetPlayerHistory(Actor, String)",
+      heading: t("action.setPlayerHistory.heading", "Your history with them"),
       label: t("action.setPlayerHistory.label", "Your history with them"),
       help: t("action.setPlayerHistory.help", "For a relationship that began before Relationships was watching. Write it in a sentence or two; their record is read again at once, taking your words as fact, including how long you have known each other. It never makes them your lover or spouse on its own. Save it empty to clear it."),
       needs: t("action.setPlayerHistory.needs", "Nothing: works wherever they are."),
@@ -108,6 +120,7 @@
       op: "ClearAddress",
       scope: "bond",
       calls: "SNRom_Bridge.ClearAddress(Actor)",
+      heading: t("action.clearAddress.heading", "What they call you"),
       label: t("action.clearAddress.label", "Forget what they call you"),
       help: t("action.clearAddress.help", "For a name that came out garbled or wrong. They go back to having no saved name for you, as when they were enrolled, until a conversation sets one again."),
       needs: t("action.clearAddress.needs", "Nothing: works wherever they are."),
@@ -120,6 +133,7 @@
       op: "Divorce",
       scope: "bond",
       calls: "SNRom_Bridge.DivorceByHand(Actor)",
+      heading: t("action.divorce.heading", "Ending the marriage"),
       label: t("action.divorce.label", "Divorce"),
       help: t("action.divorce.help", "For a marriage that ended where nothing in the game saw it. You are recorded as divorced; what that costs between you is for the two of you."),
       needs: t("action.divorce.needs", "Nothing: works wherever they are."),
@@ -134,6 +148,7 @@
       scope: "bond",
       form: "elsewhere",
       calls: "SNRom_Bridge.SetMarriageElsewhereByHand(Actor, Int)",
+      heading: t("action.elsewhere.heading", "Who handles their marriage"),
       label: t("action.elsewhere.label", "Leave marriage to their own mod"),
       labelOff: t("action.elsewhere.labelOff", "Let Relationships handle their marriage"),
       help: t("action.elsewhere.help", "For a follower whose own mod has a marriage of its own. Relationships offers them no proposal, engagement, ring or wedding, so it never gets in that mod's way; everything else about your bond goes on. When their mod marries you, and the game records it, it shows here."),
@@ -146,6 +161,7 @@
       op: "UnenrollActor",
       scope: "bond",
       calls: "SNRom_Bridge.UnenrollActor(Actor)",
+      heading: t("action.unenrollActor.heading", "The roster"),
       label: t("action.unenrollActor.label", "Remove from roster"),
       help: t("action.unenrollActor.help", "For someone enrolled by mistake. They come off the roster and nothing assesses them from then on."),
       needs: t("action.unenrollActor.needs", "Nothing: works wherever they are."),
@@ -212,6 +228,7 @@
       op: "RequestSparkNow",
       scope: "bond",
       calls: "SNRom_Bridge.RequestSparkNow(Actor)",
+      heading: t("action.requestSparkNow.heading", "The spark"),
       label: t("action.requestSparkNow.label", "Ask the spark assessor now"),
       help: t("action.requestSparkNow.help", "Judges them out of turn instead of waiting for the tenure gate. It does not set a spark; the assessor still decides."),
       needs: t("action.requestSparkNow.needs", "They must be near you, with no spark verdict yet."),
@@ -223,6 +240,7 @@
       op: "UnsparkActor",
       scope: "bond",
       calls: "SNRom_Bridge.UnsparkActor(Actor)",
+      heading: t("action.unsparkActor.heading", "The romantic ladder"),
       label: t("action.unsparkActor.label", "Return to the platonic ladder"),
       help: t("action.unsparkActor.help", "Clears a spark that should not have happened, keeping every point."),
       needs: null,
@@ -234,6 +252,7 @@
       op: "ForceDriftReview",
       scope: "bond",
       calls: "SNRom_Bridge.ForceDriftReview(Actor, Int field)",
+      heading: t("action.forceDriftReview.heading", "Drift"),
       label: t("action.forceDriftReview.label", "Force a drift review"),
       help: t("action.forceDriftReview.help", "Reviews one trait now, bypassing both drift gates. A quiet history should come back NO."),
       needs: null,
@@ -246,6 +265,7 @@
       op: "SetMarriageState",
       scope: "bond",
       calls: "SNRom_Bridge.SetMarriageStateByHand(Actor, Int state)",
+      heading: t("action.setMarriageState.heading", "Marriage state"),
       label: t("action.setMarriageState.label", "Set marriage state"),
       help: t("action.setMarriageState.help", "Writes the marriage record directly, skipping the legal steps and the player's confirmation. Married also adds vanilla's married faction."),
       needs: null,
@@ -288,12 +308,20 @@
   function fill(list) { ACTIONS.length = 0; list.forEach(function (a) { ACTIONS.push(a); }); }
   build();
 
-  // A player's actions for a scope. Developer tools are never among them:
-  // they have their own labelled place (developerTools, below), so a player
-  // reading "Repairs" or "Playthrough repairs" meets only what is meant for
-  // them, and a developer can find the tools without hunting.
+  // A player's actions for a scope. Developer tools are never among them,
+  // and on a card neither are the repairs (`repair`): both have their own
+  // labelled place, the card's Developer tab (2.7, the author's choice), so a
+  // player reading Actions meets only what is meant for them. The two
+  // hotkeys still re-read and re-author without the developer view.
   function available(scope) {
-    return ACTIONS.filter(function (a) { return a.scope === scope && !a.developer; });
+    return ACTIONS.filter(function (a) { return a.scope === scope && !a.developer && !a.repair; });
+  }
+
+  // The repairs for a scope, beside the developer tools: none unless the
+  // developer view is on. The game takes them without it, as the hotkeys do.
+  function repairs(scope) {
+    if (!UI.mode.developer) return [];
+    return ACTIONS.filter(function (a) { return a.scope === scope && a.repair; });
   }
 
   // The developer tools for a scope: none unless the developer view is on
@@ -308,5 +336,5 @@
     return null;
   }
 
-  UI.actions = { ACTIONS: ACTIONS, FIELD: FIELD, available: available, developerTools: developerTools, byOp: byOp, relabel: build };
+  UI.actions = { ACTIONS: ACTIONS, FIELD: FIELD, available: available, repairs: repairs, developerTools: developerTools, byOp: byOp, relabel: build };
 })(window.SNRomUI = window.SNRomUI || {});

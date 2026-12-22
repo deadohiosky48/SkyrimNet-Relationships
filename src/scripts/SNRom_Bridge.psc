@@ -263,6 +263,9 @@ Function Bootstrap(Bool abForce = False)
         ; A save made while a yes was being asked about must not hold that
         ; person's next yes back (AgreeToMarry's one-question guard).
         _agreeAsking = None
+        ; A save made while an answer was being applied: that handler is gone.
+        _authorApplying = False
+        ResumeLostAuthoring()
     EndIf
     ; The `now >= _lastBootstrap` term is load-bearing, not defensive noise.
     ; GetCurrentRealTime counts from GAME LAUNCH and resets every restart, but
@@ -402,9 +405,12 @@ Function Bootstrap(Bool abForce = False)
     Diag(LOG_INFO(), "Bridge ready. SNRom_Bond resolved. Assessing every " + \
         AssessIntervalHours() + "h, housekeeping every " + SparkIntervalHours() + "h.")
     Diag(LOG_INFO(), TimeScaleNote())
+    Diag(LOG_INFO(), "Following is decided by " + FollowerFrameworkWords() + ".")
     ; Catch up immediately rather than waiting a game hour or two. This is the
     ; path that finds followers SeverActions never announces.
     SweepFollowers()
+    ; Join dates for bonds from before they were kept (2.7), once each.
+    NoteJoinDatesAbout()
     ; Our bio block libraries, and the player's blocks read back into the
     ; character (2.1, WP-B). Last, so nothing above waits on the roster walk.
     BioBlocksOnLoad()
@@ -497,6 +503,18 @@ Function RegisterEvents()
     ; DLL's version, and an empty TT_MARAS.esp would pass for MARAS.
     Int nativesNow = SNRom_Native.Version()
     StorageUtil.SetIntValue(None, "SNRom_NativesV", nativesNow)
+    ; HELD FROM SEVERACTIONS (2.7, W1): the wedding was let go above, by the
+    ; natives' version the save remembered; whoever is still held and is not
+    ; on their way to a wedding, or at its reception, is let go now. A hold is
+    ; kept in SeverActions' save, so one forgotten would never end.
+    If nativesNow >= 44
+        If _weddingGoers.Length > 0
+            SNRom_Native.WeddingSAHoldSweep(_weddingGoers)
+        Else
+            Actor[] nobody = new Actor[1]
+            SNRom_Native.WeddingSAHoldSweep(nobody)
+        EndIf
+    EndIf
     If nativesNow >= 28
         SNRom_Native.SetMarasOwns(MarriageStandsAside())
     EndIf
@@ -658,6 +676,7 @@ Function BeginSpark(Actor akActor, String asReason)
     ApiTouch(akActor)
     JoinBondFaction(akActor)
     StorageUtil.SetFloatValue(akActor, "SNRom_EnrolledAt", Utility.GetCurrentGameTime())
+    NoteJoined(akActor)
     ; BeginSpark IS the spark - this is what puts her on the romantic ladder in
     ; 0330_relationships_bond rather than the platonic one. Once followers
     ; auto-enroll, enrollment alone will stop meaning anything about romance
@@ -675,7 +694,7 @@ Function BeginSpark(Actor akActor, String asReason)
 
     SkyrimNetApi.RegisterPersistentEvent( \
         akActor.GetDisplayName() + " and " + Game.GetPlayer().GetDisplayName() + \
-        " have reached an understanding neither has named. " + asReason, akActor, Game.GetPlayer())
+        " have reached an understanding neither has named." + InTheirWords(akActor, asReason), akActor, Game.GetPlayer())
 
     Ledger(akActor, "enroll", "", 25, 1, asReason)
 
@@ -745,12 +764,25 @@ Function SweepFollowers()
         scanned = near.Length
     EndIf
     Int followers = 0
+    ; By what (2.7): the log says why each counted, so a count that is
+    ; not the player's own can be traced to the signal behind it.
+    String bySever = ""
+    String byTeammate = ""
+    String byFaction = ""
     Int i = 0
     While i < scanned
         Actor a = near[i]
         If a != None && a != player && !a.IsDead()
-            If IsFollowing(a)
+            String by = FollowingBy(a)
+            If by != ""
                 followers += 1
+                If by == "severactions"
+                    bySever += " " + a.GetDisplayName() + ";"
+                ElseIf by == "teammate"
+                    byTeammate += " " + a.GetDisplayName() + ";"
+                Else
+                    byFaction += " " + a.GetDisplayName() + ";"
+                EndIf
                 ; RECENCY STAMP, for BuildCircle's ordering. The author swaps party
                 ; members regularly, so "who is relevant to compare against" is
                 ; not "who enrolled first" - it is whoever has traveled with
@@ -801,6 +833,10 @@ Function SweepFollowers()
     StorageUtil.SetIntValue(None, "SNRom_FollowerCount", followers)
     Diag(LOG_INFO(), "Follower sweep: " + scanned + " actors in range, " + followers + \
         " following, roster now " + StorageUtil.FormListCount(None, "SNRom_Roster"))
+    If followers > 0
+        Diag(LOG_INFO(), "Following by SeverActions' roster:" + bySever + " by the teammate flag:" + \
+            byTeammate + " by the follower faction:" + byFaction)
+    EndIf
 EndFunction
 
 String Function PENDING_LIST() Global
@@ -923,34 +959,67 @@ Bool Function IsFollowing(Actor akActor) Global
       question with the bare vanilla flag, which is the identical bug. Touches no
       instance state, so Global is safe here. (The "never Global" rule applies to
       DECORATOR entry points, which SkyrimNet dispatches as instance methods;
-      this is a plain helper.)
+      this is a plain helper.) The answer is FollowingBy's; see there. }
+    Return FollowingBy(akActor) != ""
+EndFunction
 
-      THREE tests, because one is not enough and two were not either.
+Bool Function SeverLeadsFollowers() Global
+    { SEVERACTIONS INSTALLED AND SET TO LEAD FOLLOWERS (its frameworkMode 0,
+      "SeverActions"), so its roster is the one answer to who is following.
+      Not a dependency: without SeverActions, or with it in Tracking mode
+      (another framework, such as NFF, leads), FollowingBy asks what every
+      follower framework sets. }
+    Return SeverActionsPresent() && SNRom_SABio.FollowerFrameworkMode() == 0
+EndFunction
 
-      IsPlayerTeammate is the vanilla flag and is what most followers set, but
-      follower frameworks do not all use it consistently and it can be cleared
-      while someone is still functionally traveling with you. Vanilla's
-      CurrentFollowerFaction is the second opinion.
+String Function FollowerFrameworkWords() Global
+    { Who decides who is following, for the log and the page's developer view. }
+    If !SeverActionsPresent()
+        If Game.IsPluginInstalled("nwsFollowerFramework.esp")
+            Return "NFF (no SeverActions): its teammate flag and the follower faction"
+        EndIf
+        Return "the teammate flag and the follower faction (no SeverActions)"
+    EndIf
+    If SNRom_SABio.FollowerFrameworkMode() == 0
+        Return "SeverActions' roster (SeverActions leads followers)"
+    EndIf
+    Return "SeverActions in Tracking mode: its roster, the teammate flag and the follower faction"
+EndFunction
 
-      The third is SeverActions' OWN follower flag, read straight out of
-      StorageUtil. Found by reading the 3.9.0 source: SeverActions_FollowerManager
-      documents its per-follower keys at :28-35 and defines KEY_IS_FOLLOWER at
-      :433. It is an INT (see the UnsetIntValue at :2673), and ints survive a
-      reload here where strings do not - so it is durable as well as
-      authoritative. Preferred over the SeverActions_ActivelyFollowing FACTION:
-      no Game.GetFormFromFile, no ESL indirection, no soft-dependency guard,
-      and a missing key simply returns 0 when SeverActions is not installed.
+String Function FollowingBy(Actor akActor) Global
+    { WHY THEY COUNT AS FOLLOWING: "severactions", "teammate", "faction", or ""
+      for not following. IsFollowing is this, not empty.
 
-      Written as OR deliberately: a false negative here means an NPC is never
-      enrolled and never scored, silently, forever - which is exactly what
-      happened to Hermir and then to Svana. A false positive costs one wasted
-      enrollment, and the enrollment debounce now absorbs even that.
+      NEVER THE DEAD (the author, 2026-12-20). Marcia, killed by a bear while
+      dismissed and raised by console, still counted as following.
 
-      THE DASHBOARD DRAWS A COPY OF THIS: Display::Following in
+      SEVERACTIONS LEADING FOLLOWERS IS THE ONE ANSWER (the author, 2026-12-20:
+      "default to SA if it's installed and is set to control followers"). Its
+      roster was one of three tests, OR'd, and the other two let in NPCs it had
+      never followed: the author's dashboard showed 13 following where
+      SeverActions showed 8. The teammate flag is set by many mods for their
+      own reasons (SeverActions' own Enterprises musters and travel escorts
+      among them, which is why its follower detection never trusts it alone),
+      and NFF dismisses a follower by leaving them in CurrentFollowerFaction at
+      rank -1, where IsInFaction is still true (SeverActions_FollowerManager,
+      DetectExistingFollowers: "NFF leaves dismissed followers in the faction
+      at rank -1"). SeverActions adopts anyone recruited another way - vanilla
+      dialogue, NFF, a DLC follower - onto its roster, so trusting it misses no
+      one it leads.
+
+      OTHERWISE (no SeverActions, or SeverActions in Tracking mode) any one of
+      three still counts, as before: a false negative means an NPC is never
+      enrolled and never scored, silently, forever - which is what happened to
+      Hermir and then to Svana - while a false positive costs one wasted
+      enrollment, which the enrollment debounce absorbs. But the follower
+      faction counts only at rank 0 or above, as vanilla and SeverActions read
+      it, so a follower NFF dismissed no longer does.
+
+      THE DASHBOARD DRAWS A COPY OF THIS: Display::FollowingBy in
       native/src/Display.cpp, line for line, from facts the DLL reads itself.
-      Change one, change both. The gates keep calling this function. }
-    If akActor.IsPlayerTeammate()
-        Return True
+      Change one, change both. The gates keep calling IsFollowing. }
+    If akActor == None || akActor.IsDead()
+        Return ""
     EndIf
     ; SeverActions' NATIVE roster, not StorageUtil. This read used to be
     ; StorageUtil.GetIntValue(akActor, "SeverFollower_IsFollower", 0) - a key
@@ -966,11 +1035,74 @@ Bool Function IsFollowing(Actor akActor) Global
     ; LESSON, and it is the same one as llmVariant: a key that is only ever READ
     ; returns its default forever and looks exactly like a false answer. Before
     ; depending on another mod's data, find the WRITER, not the declaration.
-    If SeverActionsPresent() && SeverActionsNativeExt.Native_GetIsFollower(akActor)
-        Return True
+    Bool sever = SeverActionsPresent()
+    Bool onRoster = sever && SeverActionsNativeExt.Native_GetIsFollower(akActor)
+    If sever && SNRom_SABio.FollowerFrameworkMode() == 0
+        If onRoster
+            Return "severactions"
+        EndIf
+        Return ""
+    EndIf
+    If akActor.IsPlayerTeammate()
+        Return "teammate"
+    EndIf
+    If onRoster
+        Return "severactions"
     EndIf
     Faction cff = Game.GetFormFromFile(0x0005C84E, "Skyrim.esm") as Faction
-    Return cff != None && akActor.IsInFaction(cff)
+    If cff != None && akActor.GetFactionRank(cff) >= 0
+        Return "faction"
+    EndIf
+    Return ""
+EndFunction
+
+Function NoteJoined(Actor akActor)
+    { THE JOIN DATE (2.7; the author, 2026-12-20), for the card, the calendar's
+      joining anniversary and the read API's dates. Kept by the DLL in the
+      co-save, game day and real date and time, and never reset: not
+      SNRom_EnrolledAt, which UnsparkActor, EndRomance and the tenure backfill
+      re-stamp, so it means "tenure clock started", not "joined". The first
+      join is kept, so someone unenrolled and enrolled again keeps theirs. }
+    If akActor == None || StorageUtil.GetIntValue(None, "SNRom_NativesV", 0) < 45
+        Return
+    EndIf
+    If SNRom_Native.NoteJoined(akActor)
+        Diag(LOG_INFO(), "Join date recorded for " + akActor.GetDisplayName() + ": game day " + \
+            Utility.GetCurrentGameTime())
+    EndIf
+EndFunction
+
+Function NoteJoinDatesAbout()
+    { JOIN DATES FOR BONDS FROM BEFORE THEY WERE KEPT (2.7), as estimates: the
+      earliest day anything remembers - first seen following (kept after
+      enrollment), the tenure clock (only ever re-stamped later), or the
+      oldest change in the bond history, which the DLL adds. Every load, and a
+      native call per bond that returns at once for anyone who has one, so a
+      save loaded from before the update is filled in too. Logged with the
+      count, including none. }
+    If StorageUtil.GetIntValue(None, "SNRom_NativesV", 0) < 45
+        Return
+    EndIf
+    Int n = StorageUtil.FormListCount(None, "SNRom_Roster")
+    Int noted = 0
+    Int i = 0
+    While i < n
+        Actor a = StorageUtil.FormListGet(None, "SNRom_Roster", i) as Actor
+        If a != None
+            Float seen = StorageUtil.GetFloatValue(a, "SNRom_FirstSeenFollowing", 0.0)
+            Float tenure = StorageUtil.GetFloatValue(a, "SNRom_EnrolledAt", 0.0)
+            Float earliest = seen
+            If earliest <= 0.0 || (tenure > 0.0 && tenure < earliest)
+                earliest = tenure
+            EndIf
+            If SNRom_Native.NoteJoinedAbout(a, earliest)
+                noted += 1
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
+    Diag(LOG_INFO(), "Join dates: " + noted + " of " + n + " bonds given an estimated join date this load " + \
+        "(the rest already had one, or nothing remembers a day).")
 EndFunction
 
 Float Function OBSERVE_RANGE() Global
@@ -1128,6 +1260,7 @@ Function EnrollNow(Actor akActor, String asHow)
     ; and this is what tells the platonic/romantic split which is which.
     StorageUtil.SetIntValue(akActor, "SNRom_AutoEnrolled", 1)
     StorageUtil.SetFloatValue(akActor, "SNRom_EnrolledAt", Utility.GetCurrentGameTime())
+    NoteJoined(akActor)
     StorageUtil.FormListRemove(None, PENDING_LIST(), akActor, True)
 
     ; ── STAMP BOTH ASSESSOR WATERMARKS AT ENROLLMENT ────────────────────────
@@ -3268,6 +3401,73 @@ EndFunction
 Actor  _pendingActor
 String _pendingName
 
+; THE SLOT STAYS SHUT UNTIL THE ANSWER IS APPLIED, not only until it arrives
+; (2.7). DispositionAuthored frees _pendingActor at its top, but the handler
+; then runs for seconds - it calls other scripts, and Papyrus lets other
+; threads in at every such call - and the queue's OnUpdate came in there and
+; started the next authoring. That one's catalogue (_otherKeyList,
+; _otherCount) was then wiped by the first handler's closing
+; "_otherCount = 0", so its answer had nothing to be read against and every
+; SeverActions and Arousal block it chose was dropped without a line in the
+; log. Frea, queued behind Oslaf, and Delphine behind Sven (2026-12-10): our
+; own blocks only. In every release since October. _limitPicks and
+; _otherPicks were exposed the same way. Bounded by AuthorApplyingSeconds and
+; cleared on load, so a handler that dies or a save made inside one can never
+; hold the queue shut.
+Bool  _authorApplying = False
+Float _authorApplyingAt = 0.0
+
+Function ResumeLostAuthoring()
+    { On load. A save made while an authoring was in flight carries
+      _pendingActor, but the answer it waited for belonged to the session
+      that sent it and will never come, and nothing else ever cleared the
+      slot: every authoring after it queued behind it for the rest of the
+      playthrough (seen while fixing _authorApplying, 2026-12-10). The person
+      goes back to the front of the queue and is asked again. A re-author's
+      force was used up when it was sent, so it is given back, or the redo
+      would be refused as "already authored". What it lifted is still
+      remembered, and comes back or is replaced when the new answer lands.
+      An answer from the old request that does arrive (a load in the same
+      session) finds the slot empty or the same person, and the name check
+      voids it for anyone else. }
+    _otherCount = 0
+    Actor lost = _pendingActor
+    If lost == None
+        Return
+    EndIf
+    _pendingActor = None
+    If StorageUtil.GetIntValue(lost, "SNRom_DispositionAuthored", 0) == 1
+        StorageUtil.SetIntValue(lost, "SNRom_ForceAuthor", 1)
+    EndIf
+    StorageUtil.FormListRemove(None, "SNRom_AuthorQueue", lost, True)
+    If !StorageUtil.FormListInsert(None, "SNRom_AuthorQueue", 0, lost)
+        StorageUtil.FormListAdd(None, "SNRom_AuthorQueue", lost, False)
+    EndIf
+    Diag(LOG_INFO(), "Authoring for " + lost.GetDisplayName() + " was in flight when this save was made - " + \
+        "asking again (queue depth " + StorageUtil.FormListCount(None, "SNRom_AuthorQueue") + ").")
+    RegisterForSingleUpdate(2.0)
+EndFunction
+
+Float Function AuthorApplyingSeconds() Global
+    { Oslaf's took nine seconds with the game busy; far longer means the
+      handler died. }
+    Return 120.0
+EndFunction
+
+Bool Function AuthorApplying()
+    If !_authorApplying
+        Return False
+    EndIf
+    Float age = Utility.GetCurrentRealTime() - _authorApplyingAt
+    If age >= 0.0 && age < AuthorApplyingSeconds()
+        Return True
+    EndIf
+    _authorApplying = False
+    Diag(LOG_WARN(), "Authoring: the last answer was still being applied after " + age + \
+        " s - taking the slot back. Papyrus.0.log says whether that handler failed.")
+    Return False
+EndFunction
+
 ; Spark assessment keeps its OWN pending slot. It shares nothing with
 ; disposition authoring: the two run on different callbacks and either may be
 ; in flight while the other is, and reusing _pendingActor would silently make
@@ -4071,7 +4271,7 @@ Function AuthorDisposition(Actor akActor)
         SyncAfterAuthoring(akActor, "?")
         Return
     EndIf
-    If _pendingActor != None
+    If _pendingActor != None || AuthorApplying()
         ; QUEUED, not dropped. Dropping was acceptable while authoring only
         ; happened on a deliberate one-at-a-time BeginSpark; with auto-enroll,
         ; hiring two mercenaries in the same breath would have silently left
@@ -5564,6 +5764,9 @@ String Function ProposalRefusal(Actor akActor)
         Return "already engaged"
     ElseIf SpouseCount() > 0 && !SNRom_Native.MaraException()
         Return "the player is married, and Marry More Than One Spouse is off in the settings"
+    ElseIf _dashNatives >= 43 && SNRom_Native.DivorceRemarryWait(akActor) > 0.0
+        Return "divorced lately; " + Math.Ceiling(SNRom_Native.DivorceRemarryWait(akActor)) + \
+            " more game days before the two of you may marry again"
     EndIf
     ; Not the wait after a no: since wpm29 it does not refuse a yes.
     Return "kin, or orientation"
@@ -5642,7 +5845,7 @@ Function DeclineProposal(Actor akActor, String asWhy)
     EndIf
     SNRom_Native.NoteProposalDeclinedAt(akActor, TierOf(akActor))
     SkyrimNetApi.RegisterPersistentEvent(akActor.GetDisplayName() + " turned down " + \
-        Game.GetPlayer().GetDisplayName() + "'s proposal. " + asWhy, akActor, Game.GetPlayer())
+        Game.GetPlayer().GetDisplayName() + "'s proposal." + InTheirWords(akActor, asWhy), akActor, Game.GetPlayer())
     Diag(LOG_INFO(), "Proposal: " + akActor.GetDisplayName() + " declined (" + asWhy + "); asking again waits " + \
         ProposalCooldownDays() + " game days.")
     ApiTouch(akActor)
@@ -5659,8 +5862,523 @@ Function EndEngagement(Actor akActor, String asWhy)
     EndIf
     If ChangeMarriage(akActor, MARRIAGE_BROKEN_OFF(), "engagement ended: " + asWhy)
         SkyrimNetApi.RegisterPersistentEvent(akActor.GetDisplayName() + " and " + \
-            Game.GetPlayer().GetDisplayName() + " are no longer engaged. " + asWhy, akActor, Game.GetPlayer())
+            Game.GetPlayer().GetDisplayName() + " are no longer engaged." + InTheirWords(akActor, asWhy), akActor, Game.GetPlayer())
     EndIf
+EndFunction
+
+; ===========================================================================
+; SEPARATION AND DIVORCE (2.7, DV1-DV3; docs: STANDALONE_PLAN_2.7.md, the
+; fourth feature). The actions in config/actions/Marriage{Separate,
+; WantDivorce,DivorceAgree,DivorceRefuse,Reconcile}.yaml and DivorcePetition.
+;
+; NOTHING IS AUTOMATIC (the author, 2026-12-03, D4): separating and wanting a
+; divorce are declared, by either spouse, to the other; either consents or
+; refuses; either petitions a jarl or a priest, who grants, refuses or delays.
+; The spouse's side is the action itself; the player's side is confirmed in a
+; box, as every change of state is (P3). The DLL keeps who declared what
+; (native/src/Divorce.h); the marriage record keeps the state.
+; ===========================================================================
+
+Int Function SIDE_PLAYER() Global
+    Return 1
+EndFunction
+Int Function SIDE_SPOUSE() Global
+    Return 2
+EndFunction
+Int Function VERDICT_GRANTED() Global
+    Return 1
+EndFunction
+Int Function VERDICT_REFUSED() Global
+    Return 2
+EndFunction
+Int Function VERDICT_DELAYED() Global
+    Return 3
+EndFunction
+
+Actor _divorceAsking = None    ; whose divorce question is in a box now
+
+Bool Function DivorceApplies(Actor akSpouse, String asAction)
+    { Married to the player in our record (married or separated), with a DLL
+      that keeps divorce, and not left to their own mod (D7: theirs to end). }
+    If MarriageStandsAside() || akSpouse == None || !_ready || _dashNatives < 43
+        Return False
+    EndIf
+    Int marState = OurMarriage(akSpouse)
+    If marState != MARRIAGE_MARRIED() && marState != MARRIAGE_SEPARATED()
+        Diag(LOG_INFO(), "Divorce: " + akSpouse.GetDisplayName() + " chose " + asAction + \
+            ", but is not married to the player in our record. Nothing recorded.")
+        Return False
+    EndIf
+    If SNRom_Native.MarriageElsewhere(akSpouse)
+        Diag(LOG_INFO(), "Divorce: " + akSpouse.GetDisplayName() + "'s marriage is left to their own mod; " + \
+            asAction + " is theirs. Nothing recorded.")
+        Return False
+    EndIf
+    If _divorceAsking == akSpouse
+        Diag(LOG_INFO(), "Divorce: " + akSpouse.GetDisplayName() + " chose " + asAction + \
+            " while the player is still being asked about them; one question is enough.")
+        Return False
+    EndIf
+    Return True
+EndFunction
+
+Int Function AskWhoSaid(Actor akSpouse, String asBody)
+    { The player says who declared it: SIDE_PLAYER, SIDE_SPOUSE, or 0 for
+      neither (the model heard something that was not said). Unanswered is
+      neither: nothing about a marriage is recorded on a timer. }
+    String who = akSpouse.GetDisplayName()
+    _divorceAsking = akSpouse
+    Int answer = SNRom_Choice.AskNow(asBody, Tr("divorce.who.me", "I did"), \
+        Tr("divorce.who.them", "{0} did", who), Tr("divorce.who.neither", "Neither of us"), \
+        60.0, SNRom_Choice.ANSWER_DEFER(), 30.0)
+    _divorceAsking = None
+    If answer == SNRom_Choice.ANSWER_ACCEPT()
+        Return SIDE_PLAYER()
+    ElseIf answer == SNRom_Choice.ANSWER_DECLINE()
+        Return SIDE_SPOUSE()
+    EndIf
+    Return 0
+EndFunction
+
+Bool Function AskPlayerConfirms(Actor akSpouse, String asBody, String asYes, String asNo)
+    _divorceAsking = akSpouse
+    Int answer = SNRom_Choice.AskNow(asBody, asYes, asNo, "", 60.0, SNRom_Choice.ANSWER_DECLINE(), 30.0)
+    _divorceAsking = None
+    Return answer == SNRom_Choice.ANSWER_ACCEPT()
+EndFunction
+
+String Function SaidBy(Actor akSpouse, Int aiSide)
+    If aiSide == SIDE_PLAYER()
+        Return Game.GetPlayer().GetDisplayName()
+    EndIf
+    Return akSpouse.GetDisplayName()
+EndFunction
+
+String Function InTheirWords(Actor akWhose, String asText) Global
+    { A sentence someone gave of themselves ("while I carry his child"), as it
+      goes at the end of an event: whose words they are, said outright. An
+      event is read later by anyone who was there, and a bare "I" after
+      "Haruk told Bryling they want a divorce." reads as Haruk's (2026-12-21).
+      By the script, not asked of the model, so it always holds. No sentence
+      gives "". It begins with its own space. }
+    String said = SNRom_Decorators.Trim(asText)
+    If said == "" || akWhose == None
+        Return ""
+    EndIf
+    Return " In " + akWhose.GetDisplayName() + "'s own words: " + said
+EndFunction
+
+Function SeparateFromPlayer(Actor akActor, String asWhy)
+    { Action MarriageSeparate: one of them said they will live apart for now
+      (D2). SEPARATED; still married. }
+    If !DivorceApplies(akActor, "MarriageSeparate")
+        Return
+    EndIf
+    String who = akActor.GetDisplayName()
+    If OurMarriage(akActor) == MARRIAGE_SEPARATED()
+        Diag(LOG_INFO(), "Divorce: " + who + " and the player are already separated.")
+        Return
+    EndIf
+    Int by = AskWhoSaid(akActor, Tr("divorce.separate.ask", "{0} and you: separating, living apart for now but still married. This is not a divorce. Who said so?", who))
+    If by == 0
+        Diag(LOG_INFO(), "Divorce: the player says neither of them declared a separation from " + who + "; nothing recorded.")
+        Return
+    EndIf
+    If ChangeMarriage(akActor, MARRIAGE_SEPARATED(), "separated, declared by " + SaidBy(akActor, by) + "." + \
+            InTheirWords(akActor, asWhy))
+        SNRom_Native.DivorceNoteSeparated(akActor, by)
+        SkyrimNetApi.RegisterPersistentEvent(SaidBy(akActor, by) + " declared that " + who + " and " + \
+            Game.GetPlayer().GetDisplayName() + " are separated, living apart for now; still married." + \
+            InTheirWords(akActor, asWhy), \
+            akActor, Game.GetPlayer())
+        ApiTouch(akActor)
+    EndIf
+EndFunction
+
+Function WantDivorce(Actor akActor, String asWhy)
+    { Action MarriageWantDivorce: one of them said they want a divorce (D3).
+      Recorded with that side's consent; the other's is still to come. The
+      marriage stays as it is: wanting it is not getting it. }
+    If !DivorceApplies(akActor, "MarriageWantDivorce")
+        Return
+    EndIf
+    String who = akActor.GetDisplayName()
+    Int by = AskWhoSaid(akActor, Tr("divorce.want.ask", "A divorce, between {0} and you. Who said they want one?", who))
+    If by == 0
+        Diag(LOG_INFO(), "Divorce: the player says neither of them asked " + who + " for a divorce; nothing recorded.")
+        Return
+    EndIf
+    SNRom_Native.DivorceWish(akActor, by)
+    String other = SaidBy(akActor, SIDE_PLAYER())
+    If by == SIDE_PLAYER()
+        other = who
+    EndIf
+    SkyrimNetApi.RegisterPersistentEvent(SaidBy(akActor, by) + " told " + other + " they want a divorce." + \
+        InTheirWords(akActor, asWhy), \
+        akActor, Game.GetPlayer())
+    Diag(LOG_INFO(), "Divorce: " + SaidBy(akActor, by) + " wants a divorce (" + who + ")." + InTheirWords(akActor, asWhy))
+    ApiTouch(akActor)
+EndFunction
+
+Function AgreeToDivorce(Actor akActor)
+    { Action MarriageDivorceAgree: they both want it now. The player confirms
+      their half. }
+    If !DivorceApplies(akActor, "MarriageDivorceAgree")
+        Return
+    EndIf
+    String who = akActor.GetDisplayName()
+    If !AskPlayerConfirms(akActor, Tr("divorce.agree.ask", "{0} and you both want the divorce. Is that so?", who), \
+            Tr("divorce.agree.yes", "Yes, we both do"), Tr("divorce.agree.no", "No"))
+        Diag(LOG_INFO(), "Divorce: the player did not confirm wanting the divorce with " + who + "; nothing recorded.")
+        Return
+    EndIf
+    If SNRom_Native.DivorceWishedBy(akActor) == 0
+        SNRom_Native.DivorceWish(akActor, SIDE_SPOUSE())
+    EndIf
+    SNRom_Native.DivorceConsent(akActor, SIDE_PLAYER(), True)
+    SNRom_Native.DivorceConsent(akActor, SIDE_SPOUSE(), True)
+    SkyrimNetApi.RegisterPersistentEvent(who + " and " + Game.GetPlayer().GetDisplayName() + \
+        " both want a divorce; a jarl or a priest has yet to grant it.", akActor, Game.GetPlayer())
+    ApiTouch(akActor)
+EndFunction
+
+Function RefuseDivorce(Actor akActor, String asWhy)
+    { Action MarriageDivorceRefuse: the divorce one of them asked for is
+      refused by the other. Whose refusal follows from whose wish. A refusal
+      stops nothing: the one who wants it may still petition. }
+    If !DivorceApplies(akActor, "MarriageDivorceRefuse")
+        Return
+    EndIf
+    String who = akActor.GetDisplayName()
+    Int wished = SNRom_Native.DivorceWishedBy(akActor)
+    If wished == 0
+        Diag(LOG_INFO(), "Divorce: " + who + " chose a refusal, but no divorce has been asked for; nothing recorded.")
+        Return
+    EndIf
+    Int refuser = SIDE_SPOUSE()
+    If wished == SIDE_SPOUSE()
+        refuser = SIDE_PLAYER()
+        If !AskPlayerConfirms(akActor, Tr("divorce.refuse.ask", "You refuse the divorce {0} wants?", who), \
+                Tr("divorce.refuse.yes", "I refuse it"), Tr("divorce.refuse.no", "No, I did not refuse"))
+            Diag(LOG_INFO(), "Divorce: the player did not confirm refusing " + who + "'s divorce; nothing recorded.")
+            Return
+        EndIf
+    EndIf
+    SNRom_Native.DivorceConsent(akActor, refuser, False)
+    SkyrimNetApi.RegisterPersistentEvent(SaidBy(akActor, refuser) + " refused the divorce " + \
+        SaidBy(akActor, wished) + " asked for." + InTheirWords(akActor, asWhy), akActor, Game.GetPlayer())
+    ApiTouch(akActor)
+EndFunction
+
+Function ReconcileWithPlayer(Actor akActor, String asWords)
+    { Action MarriageReconcile: they both want to try again (D2). Separated
+      becomes married; the wish and the consents are forgotten. }
+    If !DivorceApplies(akActor, "MarriageReconcile")
+        Return
+    EndIf
+    String who = akActor.GetDisplayName()
+    Bool separated = OurMarriage(akActor) == MARRIAGE_SEPARATED()
+    If !separated && SNRom_Native.DivorceWishedBy(akActor) == 0
+        Diag(LOG_INFO(), "Divorce: " + who + " chose to reconcile, but they are neither separated nor asked " + \
+            "for a divorce; nothing to reconcile.")
+        Return
+    EndIf
+    If !AskPlayerConfirms(akActor, Tr("divorce.reconcile.ask", "{0} and you: trying again, together. Is that so?", who), \
+            Tr("divorce.reconcile.yes", "Yes, we are"), Tr("divorce.reconcile.no", "No"))
+        Diag(LOG_INFO(), "Divorce: the player did not confirm reconciling with " + who + "; nothing recorded.")
+        Return
+    EndIf
+    ; FORCED, as a step it is legal anyway: a forced MARRIED makes no rings of
+    ; a wedding that is not one (ChangeMarriage).
+    If separated
+        ChangeMarriage(akActor, MARRIAGE_MARRIED(), "reconciled: " + asWords, True)
+    EndIf
+    SNRom_Native.DivorceReconciled(akActor)
+    SkyrimNetApi.RegisterPersistentEvent(who + " and " + Game.GetPlayer().GetDisplayName() + \
+        " have agreed to try again; the marriage goes on." + InTheirWords(akActor, asWords), akActor, Game.GetPlayer())
+    ApiTouch(akActor)
+EndFunction
+
+; ---- the petition (DV2) ----------------------------------------------------
+;
+; ONE RULING AT A TIME, like the betrayal check. The judge call weighs it as
+; the jarl or priest: consent, each spouse's standing, the grievances, and the
+; judge's own ties (snrom_divorce_judge). The player's petition is heard by the
+; officiant in front of them; a spouse's own by the jarl of the hold they are
+; in, off-screen (D3), once they have wanted it three game days.
+Actor  _divorceJudge
+Actor  _divorceSpouse
+Int    _divorcePetitioner
+String _divorceGrievance
+Float  _divorcePendingAt
+
+Actor Function SpouseNamed(String asName, Actor akNot)
+    { The player's spouse (married or separated) by name, or the only one when
+      no name is given; None when it cannot be told who. }
+    Actor[] married = SNRom_Native.MarriageWithState(MARRIAGE_MARRIED())
+    Actor[] apart = SNRom_Native.MarriageWithState(MARRIAGE_SEPARATED())
+    Actor only = None
+    Int count = 0
+    Int pass = 0
+    While pass < 2
+        Actor[] list = married
+        If pass == 1
+            list = apart
+        EndIf
+        Int i = 0
+        While i < list.Length
+            Actor s = list[i]
+            If s != None && s != akNot
+                If asName != "" && StringUtil.Find(s.GetDisplayName(), asName) >= 0
+                    Return s
+                EndIf
+                only = s
+                count += 1
+            EndIf
+            i += 1
+        EndWhile
+        pass += 1
+    EndWhile
+    If count == 1
+        Return only
+    EndIf
+    Return None
+EndFunction
+
+Function HearDivorcePetition(Actor akJudge, String asGrievance, String asSpouse)
+    { Action DivorcePetition: a jarl, priest or priestess agrees to hear the
+      player's petition. The spouse need not be there (D1). Petitioning is
+      the player's wish for it, if they had not said so before. }
+    If MarriageStandsAside() || akJudge == None || !_ready || _dashNatives < 43
+        Return
+    EndIf
+    String judge = akJudge.GetDisplayName()
+    Actor spouse = SpouseNamed(asSpouse, akJudge)
+    If spouse == None
+        Diag(LOG_INFO(), "Divorce: " + judge + " would hear a petition, but whose divorce is not clear (\"" + \
+            asSpouse + "\").")
+        Debug.Notification(Tr("divorce.petition.whom", "{0} would hear it, but whose divorce? Name your spouse.", judge))
+        Return
+    EndIf
+    If !DivorceApplies(spouse, "a petition")
+        Return
+    EndIf
+    String who = spouse.GetDisplayName()
+    String notNow = SNRom_Native.DivorceMayPetition(spouse)
+    If notNow != ""
+        Diag(LOG_INFO(), "Divorce: " + judge + " was asked to hear a petition against " + who + ", but " + notNow + ".")
+        Debug.Notification(Tr("divorce.petition.wait", "{0} will not hear it again so soon: {1}.", judge, notNow))
+        Return
+    EndIf
+    If SNRom_Native.DivorceWishedBy(spouse) == 0 || SNRom_Native.DivorceConsentOf(spouse, SIDE_PLAYER()) != 1
+        SNRom_Native.DivorceWish(spouse, SIDE_PLAYER())
+    EndIf
+    If !AskDivorceJudge(akJudge, spouse, SIDE_PLAYER(), asGrievance)
+        Debug.Notification(Tr("divorce.petition.busy", "{0} cannot rule just now; ask again shortly.", judge))
+    EndIf
+EndFunction
+
+Function PursueDivorces()
+    { Housekeeping (OnUpdateGameTime): a spouse who wanted a divorce three
+      game days ago, and was not divorced, petitions the jarl of the hold they
+      are in themselves (D3). One at a time; never polled. }
+    If _dashNatives < 43 || MarriageStandsAside()
+        Return
+    EndIf
+    If _divorceSpouse != None && !SlotStale(_divorcePendingAt)
+        Return
+    EndIf
+    Actor spouse = SNRom_Native.DivorceDue()
+    If spouse == None
+        Return
+    EndIf
+    Actor jarl = SNRom_Native.DivorceJarlFor(spouse)
+    If jarl == None
+        Diag(LOG_WARN(), "Divorce: " + spouse.GetDisplayName() + " would petition a jarl, but none lives to hear it.")
+        Return
+    EndIf
+    Diag(LOG_INFO(), "Divorce: " + spouse.GetDisplayName() + " goes to " + jarl.GetDisplayName() + \
+        " to petition for a divorce from the player.")
+    AskDivorceJudge(jarl, spouse, SIDE_SPOUSE(), "")
+EndFunction
+
+Bool Function AskDivorceJudge(Actor akJudge, Actor akSpouse, Int aiPetitioner, String asGrievance)
+    { Sends snrom_divorce_judge. False when a ruling is already out, or the
+      call could not be sent. }
+    If _divorceSpouse != None && !SlotStale(_divorcePendingAt)
+        Diag(LOG_INFO(), "Divorce: a ruling on " + _divorceSpouse.GetDisplayName() + " is still out; " + \
+            akSpouse.GetDisplayName() + "'s waits.")
+        Return False
+    EndIf
+    Actor player = Game.GetPlayer()
+    Int bounty = 0
+    Faction crime = akJudge.GetCrimeFaction()
+    If crime != None
+        bounty = crime.GetCrimeGold()
+    EndIf
+    String judgeBond = ""
+    If IsEnrolled(akJudge)
+        judgeBond = TierName(TierOf(akJudge))
+    EndIf
+    String spouseBond = ""
+    If IsEnrolled(akSpouse)
+        spouseBond = TierName(TierOf(akSpouse))
+    EndIf
+    String marState = "married"
+    If OurMarriage(akSpouse) == MARRIAGE_SEPARATED()
+        marState = "separated"
+    EndIf
+    String petitioner = "player"
+    If aiPetitioner == SIDE_SPOUSE()
+        petitioner = "spouse"
+    EndIf
+    _divorceJudge = akJudge
+    _divorceSpouse = akSpouse
+    _divorcePetitioner = aiPetitioner
+    _divorceGrievance = asGrievance
+    _divorcePendingAt = Utility.GetCurrentRealTime()
+    String ctx = "{\"judge_name\":\"" + SNRom_Decorators.JsonEscape(akJudge.GetDisplayName()) + "\"" + \
+        ",\"judge_formid\":" + akJudge.GetFormID() + \
+        ",\"spouse_name\":\"" + SNRom_Decorators.JsonEscape(akSpouse.GetDisplayName()) + "\"" + \
+        ",\"spouse_formid\":" + akSpouse.GetFormID() + \
+        ",\"petitioner_side\":" + aiPetitioner + \
+        ",\"grievance\":\"" + SNRom_Decorators.JsonEscape(asGrievance) + "\"" + \
+        ",\"state\":\"" + marState + "\"" + \
+        ",\"spouses\":" + SpouseCount() + \
+        ",\"bounty\":" + bounty + \
+        ",\"judge_bond\":\"" + SNRom_Decorators.JsonEscape(judgeBond) + "\"" + \
+        ",\"spouse_bond\":\"" + SNRom_Decorators.JsonEscape(spouseBond) + "\"" + \
+        ",\"facts\":" + SNRom_Native.DivorceFacts(akSpouse, akJudge) + LanguageContext() + "}"
+    Int rc = SkyrimNetApi.SendCustomPromptToLLM("snrom_divorce_judge", JudgeVariantName(), ctx, \
+        Self, "SNRom_Bridge", "OnDivorceJudged")
+    Diag(LOG_INFO(), "Divorce: " + akJudge.GetDisplayName() + " rules on the " + petitioner + "'s petition (" + \
+        akSpouse.GetDisplayName() + "), rc=" + rc + ", variant " + JudgeVariantName() + ".")
+    If rc != 1
+        _divorceSpouse = None
+        Return False
+    EndIf
+    Return True
+EndFunction
+
+Float Function WaitWithin(Float afDays, Float afLeast, Float afMost, Float afUsual) Global
+    { The judge's wait, kept in range. None given (0, or no number) is the
+      usual; more than the most is the most, never the usual: Elisif's 90 days
+      came out as 14 (2026-12-21). }
+    If afDays <= 0.0
+        Return afUsual
+    ElseIf afDays < afLeast
+        Return afLeast
+    ElseIf afDays > afMost
+        Return afMost
+    EndIf
+    Return afDays
+EndFunction
+
+Event OnDivorceJudged(String asResponse, Int aiSuccess)
+    { The ruling: VERDICT GRANTED, REFUSED or DELAYED, WAIT_DAYS, REASON. A
+      ruling that did not come back decides nothing: the player is told to ask
+      again, and a spouse's own petition is tried at the next housekeeping. }
+    Actor judge = _divorceJudge
+    Actor spouse = _divorceSpouse
+    Int petitioner = _divorcePetitioner
+    String grievance = _divorceGrievance
+    _divorceSpouse = None
+    If spouse == None || judge == None
+        Return
+    EndIf
+    String jn = judge.GetDisplayName()
+    String sn = spouse.GetDisplayName()
+    String pn = Game.GetPlayer().GetDisplayName()
+    String verdictWord = ""
+    If aiSuccess == 1
+        verdictWord = SNRom_Decorators.Upper(SNRom_Decorators.Trim(SNRom_Decorators.FieldValue(asResponse, "VERDICT:")))
+    EndIf
+    Int verdict = 0
+    If StringUtil.Find(verdictWord, "GRANT") == 0
+        verdict = VERDICT_GRANTED()
+    ElseIf StringUtil.Find(verdictWord, "REFUS") == 0
+        verdict = VERDICT_REFUSED()
+    ElseIf StringUtil.Find(verdictWord, "DELAY") == 0
+        verdict = VERDICT_DELAYED()
+    EndIf
+    Diag(LOG_INFO(), "Divorce: the ruling on " + sn + " came back (success " + aiSuccess + "): " + asResponse)
+    If verdict == 0
+        Diag(LOG_WARN(), "Divorce: no ruling could be read for " + sn + "; nothing decided.")
+        If petitioner == SIDE_PLAYER()
+            Debug.Notification(Tr("divorce.ruling.lost", "{0}'s ruling did not come; ask again.", jn))
+        EndIf
+        Return
+    EndIf
+    String reason = SNRom_Decorators.Trim(SNRom_Decorators.FieldValue(asResponse, "REASON:"))
+    Float wait = SNRom_Decorators.Trim(SNRom_Decorators.FieldValue(asResponse, "WAIT_DAYS:")) as Float
+    If verdict == VERDICT_DELAYED()
+        wait = WaitWithin(wait, 1.0, 30.0, 7.0)
+    ElseIf verdict == VERDICT_REFUSED()
+        wait = WaitWithin(wait, 7.0, 60.0, 14.0)
+    Else
+        wait = 0.0
+    EndIf
+    SNRom_Native.DivorceRule(spouse, verdict, petitioner, judge, wait, reason, grievance)
+    String whose = pn + "'s petition"
+    If petitioner == SIDE_SPOUSE()
+        whose = sn + "'s petition"
+    EndIf
+    ; Two tellings: "said" is SkyrimNet's record, always English; "shown" is the
+    ; player's notice, in their language.
+    String said = ""
+    String shown = ""
+    If verdict == VERDICT_GRANTED()
+        shown = Tr("divorce.away.granted", "{0} has granted the divorce: you and {1} are divorced.", jn, sn)
+        said = jn + " granted " + whose + ": " + pn + " and " + sn + " are divorced." + InTheirWords(judge, reason)
+        GrantDivorce(spouse, judge, reason)
+    ElseIf verdict == VERDICT_REFUSED()
+        shown = Tr("divorce.away.refused", "{0} has refused the divorce: you and {1} remain married.", jn, sn)
+        said = jn + " refused " + whose + " to divorce; " + pn + " and " + sn + " remain married." + InTheirWords(judge, reason)
+    Else
+        shown = Tr("divorce.away.delayed", "{0} has put off ruling on your divorce from {1}.", jn, sn)
+        said = jn + " put off ruling on " + whose + " to divorce for " + (wait as Int) + " days." + InTheirWords(judge, reason)
+    EndIf
+    SkyrimNetApi.RegisterPersistentEvent(said, judge, spouse)
+    ; THE JUDGE SAYS IT, when the player is before them: the action heard it,
+    ; and the ruling is theirs to give in their own voice.
+    If petitioner == SIDE_PLAYER() && judge.Is3DLoaded() && judge.GetDistance(Game.GetPlayer()) < 2000.0
+        SkyrimNetApi.DirectNarration(jn + " gives their ruling on " + whose + " to divorce " + sn + ", aloud, to " + \
+            pn + ": " + verdictWord + ". " + reason, judge, Game.GetPlayer())
+    Else
+        Debug.Notification(shown + " " + reason)
+    EndIf
+    ApiTouch(spouse)
+EndEvent
+
+Function GrantDivorce(Actor akSpouse, Actor akJudge, String asReason)
+    { DV3. DIVORCED in our record and in the game's (PlayerMarriedFaction,
+      ChangeMarriage; vanilla's spouse alias let go); the romance ends as a
+      breakup does (D5). Rings and the painting stay where they are. }
+    String sn = akSpouse.GetDisplayName()
+    If !ChangeMarriage(akSpouse, MARRIAGE_DIVORCED(), "divorced by " + akJudge.GetDisplayName() + ": " + asReason)
+        Diag(LOG_ERROR(), "Divorce: " + sn + "'s divorce was granted, but the record refused it.")
+        Return
+    EndIf
+    ; VANILLA'S SPOUSE, when it is them: RelationshipMarriageFIN's LoveInterest
+    ; (Skyrim.esm 0x21382) is what its home and shop scenes read.
+    Quest fin = Game.GetFormFromFile(0x00021382, "Skyrim.esm") as Quest
+    If fin != None
+        ReferenceAlias love = fin.GetAliasByName("LoveInterest") as ReferenceAlias
+        If love != None && love.GetActorReference() == akSpouse
+            love.Clear()
+            Diag(LOG_INFO(), "Divorce: vanilla's marriage quest lets go of " + sn + ".")
+        EndIf
+    EndIf
+    If IsEnrolled(akSpouse)
+        ; Whose words the reason is, said outright: this becomes the spouse's
+        ; private thought, and Bryling thought "I'll grant this divorce" from
+        ; Elisif's "I grant the divorce" (seen in play, 2026-12-22).
+        EndRomance(akSpouse, "You are divorced, by " + akJudge.GetDisplayName() + "'s ruling." + \
+            InTheirWords(akJudge, asReason))
+    EndIf
+    SkyrimNetApi.RegisterPersistentEvent(sn + " and " + Game.GetPlayer().GetDisplayName() + " are divorced, by " + \
+        akJudge.GetDisplayName() + "'s ruling." + InTheirWords(akJudge, asReason), akSpouse, Game.GetPlayer())
+    Diag(LOG_INFO(), "Divorce: " + sn + " and the player are divorced (" + akJudge.GetDisplayName() + ").")
 EndFunction
 
 Form Function PlaceholderRing() Global
@@ -6273,6 +6991,27 @@ EndFunction
 
 Actor[] _weddingWatchers
 
+; ---- HELD FROM SEVERACTIONS (2.7, W1; native/src/SAHold.h) ------------------
+;
+; While we move someone for a wedding, SeverActions 4.9.2+ leaves their AI
+; alone: no reset, no schedule, no wait or sandbox of its own, no follower
+; upkeep. Each reason is held and let go where the wedding takes and releases
+; them; SeverActions lets go at the last, and a companion who was waiting is
+; waiting again. Reasons: 1 on their way, 2 at the reception, 4 at the
+; wedding, 8 brought along.
+Bool Function WeddingHoldSA(Actor akWho, Int aiWhy)
+    If akWho == None || _dashNatives < 44
+        Return False
+    EndIf
+    Return SNRom_Native.WeddingSAHold(akWho, aiWhy)
+EndFunction
+
+Function WeddingUnholdSA(Actor akWho, Int aiWhy)
+    If akWho != None && _dashNatives >= 44
+        SNRom_Native.WeddingSAUnhold(akWho, aiWhy)
+    EndIf
+EndFunction
+
 Function StandToWatch(Actor akWho, Actor akLookAt = None)
     { STAYING FOR THE CEREMONY (the author, 2026-10-25): the officiant and the
       guests keep their places and watch the couple until it is over, then are
@@ -6293,6 +7032,7 @@ Function StandToWatch(Actor akWho, Actor akLookAt = None)
             Return
         ElseIf _weddingWatchers[i] == None
             _weddingWatchers[i] = akWho
+            WeddingHoldSA(akWho, 4)
             akWho.SetDontMove(True)
             akWho.SetLookAt(akLookAt)
             Return
@@ -6327,6 +7067,7 @@ Function GoToPlace(Actor akWho)
         Return
     EndIf
     _weddingPlaced[i] = akWho
+    WeddingHoldSA(akWho, 4)
     ; HELD, AS THE TWO AT THE ALTAR ARE (seen in play, wpm65): the guests'
     ; SkyrimNet sandbox outranked the walk, and some sandboxed on through the
     ; vows. The hold stops it (and any walk to talk); the override walks on.
@@ -6367,6 +7108,7 @@ Function BringToWatch(Actor akWho)
         If SkyrimNetApi.IsActionRegistered("CancelTravel")
             cancelled = SkyrimNetApi.ExecuteAction("CancelTravel", akWho, "{\"restoreFollower\":true}")
         EndIf
+        WeddingHoldSA(akWho, 8)
         Int rc = SkyrimNetApi.RegisterPackageEx(akWho, "FollowPlayer", -1, False, WeddingHolder(), "At the wedding", False)
         Diag(LOG_INFO(), "Ceremony: " + akWho.GetDisplayName() + " brought in (trip called off rc " + cancelled + \
             ", following rc " + rc + ").")
@@ -6381,6 +7123,7 @@ Function ReleaseWatchers()
     While b < _weddingBrought.Length
         If _weddingBrought[b] != None
             SkyrimNetApi.UnregisterPackageEx(_weddingBrought[b], "FollowPlayer", WeddingHolder())
+            WeddingUnholdSA(_weddingBrought[b], 8)
             _weddingBrought[b] = None
         EndIf
         b += 1
@@ -6393,6 +7136,7 @@ Function ReleaseWatchers()
                 ActorUtil.RemovePackageOverride(_weddingPlaced[p], walk)
             EndIf
             SkyrimNetApi.ReleaseHeldPackages(_weddingPlaced[p], WeddingHolder())
+            WeddingUnholdSA(_weddingPlaced[p], 4)
             _weddingPlaced[p].EvaluatePackage()
             _weddingPlaced[p] = None
         EndIf
@@ -6407,6 +7151,7 @@ Function ReleaseWatchers()
         If who != None
             who.SetDontMove(False)
             who.ClearLookAt()
+            WeddingUnholdSA(who, 4)
             _weddingWatchers[i] = None
         EndIf
         i += 1
@@ -6445,16 +7190,30 @@ Event OnWeddingGo(String asEventName, String asPackage, Float afLeadHours, Form 
     EndIf
     _weddingGoers[i] = who
     _weddingGoerPackages[i] = asPackage
+    ; HELD FROM SEVERACTIONS (2.7, W1): on their way (1), or staying for the
+    ; reception (2), which ends the way there. Held, SeverActions takes its
+    ; own wait off them itself and puts it back when the wedding is over.
+    Bool held = False
+    If afLeadHours > 0.0
+        held = WeddingHoldSA(who, 1)
+    Else
+        held = WeddingHoldSA(who, 2)
+        WeddingUnholdSA(who, 1)
+    EndIf
     ; A COMPANION LEFT WAITING (seen in play, wpm97): SeverActions' wait
     ; outranks ours, so Ysolda, set to wait, sandboxed in the market through
     ; her own wedding until the player removed it. Ended here as the Package
     ; Manager's Remove ends it; SeverActions hears that and lets her go.
+    ; Only when SeverActions could not hold them (older than 4.9.2, or it
+    ; refused): this ends the wait for good, where the hold gives it back.
     Int waits = 0
-    If SkyrimNetApi.HasPackage(who, "SeverActions_LeisureSandbox") == 1
+    If held
+        ; nothing to end
+    ElseIf SkyrimNetApi.HasPackage(who, "SeverActions_LeisureSandbox") == 1
         SkyrimNetApi.UnregisterPackage(who, "SeverActions_LeisureSandbox")
         waits += 1
     EndIf
-    If SkyrimNetApi.HasPackage(who, "SeverActions_WaitPackage") == 1
+    If !held && SkyrimNetApi.HasPackage(who, "SeverActions_WaitPackage") == 1
         SkyrimNetApi.UnregisterPackage(who, "SeverActions_WaitPackage")
         waits += 1
     EndIf
@@ -6465,9 +7224,10 @@ Event OnWeddingGo(String asEventName, String asPackage, Float afLeadHours, Form 
     ; rc 1 applied, 2 stored while held, 0 failed (wpm61).
     If afLeadHours > 0.0
         Diag(LOG_INFO(), "Wedding: " + who.GetDisplayName() + " is on their way (" + asPackage + ", " + afLeadHours + \
-            " h before the hour, rc " + rc + ").")
+            " h before the hour, rc " + rc + ", SeverActions hold " + held + ").")
     Else
-        Diag(LOG_INFO(), "Wedding: " + who.GetDisplayName() + " stays for the reception (" + asPackage + ", rc " + rc + ").")
+        Diag(LOG_INFO(), "Wedding: " + who.GetDisplayName() + " stays for the reception (" + asPackage + ", rc " + rc + \
+            ", SeverActions hold " + held + ").")
     EndIf
 EndEvent
 
@@ -6504,6 +7264,7 @@ EndFunction
 Function ReleaseWeddingGoerAt(Int aiAt)
     Actor who = _weddingGoers[aiAt]
     SkyrimNetApi.UnregisterPackageEx(who, _weddingGoerPackages[aiAt], WeddingHolder())
+    WeddingUnholdSA(who, 3)
     If _dashNatives >= 32
         SNRom_Native.WeddingLetGo(who)
     EndIf
@@ -7405,9 +8166,11 @@ Function ReleaseWeddingHold()
     ReleaseWatchers()
     If _weddingHeldA != None
         SkyrimNetApi.ReleaseHeldPackages(_weddingHeldA, WeddingHolder())
+        WeddingUnholdSA(_weddingHeldA, 4)
     EndIf
     If _weddingHeldB != None
         SkyrimNetApi.ReleaseHeldPackages(_weddingHeldB, WeddingHolder())
+        WeddingUnholdSA(_weddingHeldB, 4)
     EndIf
     _weddingHeldA = None
     _weddingHeldB = None
@@ -7683,11 +8446,8 @@ Function CeremonyColdFeet(Actor akActor, String asWhy)
     If akActor == None || !_ready || _dashNatives < 21 || SNRom_Native.CeremonyBetrothed() != akActor
         Return
     EndIf
-    String why = "they could not go through with it"
-    If asWhy != ""
-        why = why + ": " + asWhy
-    EndIf
-    SNRom_Native.CeremonyStop(why)
+    ; Everyone who was there remembers this, so it says who, and whose words.
+    SNRom_Native.CeremonyStop(akActor.GetDisplayName() + " could not go through with it." + InTheirWords(akActor, asWhy))
 EndFunction
 
 Event OnCeremonyEnded(String asEventName, String asWhy, Float afUnused, Form akSender)
@@ -7716,8 +8476,13 @@ Event OnCeremonyEnded(String asEventName, String asWhy, Float afUnused, Form akS
     ElseIf asWhy != ""
         what = what + ": " + asWhy
     EndIf
-    SkyrimNetApi.RegisterPersistentEvent(what + ". They are still engaged.", betrothed, player)
-    Diag(LOG_INFO(), "Ceremony: " + what + ".")
+    ; Cold feet end in someone's own sentence, which has its own full stop.
+    String last = StringUtil.GetNthChar(what, StringUtil.GetLength(what) - 1)
+    If last != "." && last != "!" && last != "?"
+        what = what + "."
+    EndIf
+    SkyrimNetApi.RegisterPersistentEvent(what + " They are still engaged.", betrothed, player)
+    Diag(LOG_INFO(), "Ceremony: " + what)
 EndEvent
 
 ; ---- the dashboard's marriage operations -----------------------------------
@@ -8234,6 +8999,13 @@ Int Function EXCL_MIGRATION_VERSION() Global
       every existing save, which is a data mutation - so it is a deliberate act,
       not a version number that tracks the mod's. }
     Return 1
+EndFunction
+
+Int Function POSSESSIVE_MIN() Global
+    { Where the bond prompt's POSSESSIVE band begins ("you need to be the only
+      one"). Duplicated from the prompt like CONSUMING_MIN; if the boundary
+      moves, both move. }
+    Return 63
 EndFunction
 
 Int Function CONSUMING_MIN() Global
@@ -9869,11 +10641,11 @@ Function DashboardPutFacts(Int aiGeneration)
         exactly the set its IsNPCStatus tests (both read the same set in MARAS's
         NPCRelationshipManager), less forms that are not loaded, which a
         roster member always is.
-      - SeverActions' Native_GetActiveFollowerRoster and
-        Native_GetDeadTrackedFollowers. Native_GetIsFollower, which IsFollowing
-        asks, reads isFollower in SeverActions' store; the active roster is
-        that minus the dead (its own docstring), and the other is exactly the
-        dead. Together they answer as it does.
+      - SeverActions' Native_GetActiveFollowerRoster, and whether it leads
+        followers (SeverLeadsFollowers). Native_GetIsFollower, which
+        FollowingBy asks, reads isFollower in SeverActions' store; the active
+        roster is that minus the dead (its own docstring), and FollowingBy
+        never counts the dead (2.7), so the dead need not be sent.
       - The kin guard ArmDashboard read. }
     Actor[] married
     Actor[] engaged
@@ -9887,13 +10659,15 @@ Function DashboardPutFacts(Int aiGeneration)
         candidates = MARAS.GetNPCsByStatus("candidate")
     EndIf
     Actor[] severActive
-    Actor[] severDead
+    Bool severLeads = False
     If _dashSever
         severActive = SeverActionsNativeExt.Native_GetActiveFollowerRoster()
-        severDead = SeverActionsNativeExt.Native_GetDeadTrackedFollowers()
+        ; Read per refresh, not per load: the player can change it in
+        ; SeverActions' settings mid-session.
+        severLeads = SNRom_SABio.FollowerFrameworkMode() == 0
     EndIf
     SNRom_Native.PutRefreshFacts(aiGeneration, _dashKinGuard > 0, marasFacts, married, engaged, candidates, \
-        _dashSever, severActive, severDead)
+        _dashSever, severActive, severLeads)
 EndFunction
 
 Function PushAllBondText()
@@ -10183,9 +10957,13 @@ Event OnDashboardRefresh(String asEventName, String asScope, Float afGeneration,
     If _dashNatives < 3
         Return
     EndIf
-    Int generation = afGeneration as Int
+    ; NEVER A VARIABLE CALLED "generation". The game keeps one spelling of a word,
+    ; whichever it meets first, and lightning looks up "Generation" by exact
+    ; spelling: our lower-case one left Sparks and its like without their bolts
+    ; (2.0.0 to 2.6.1; reported on Nexus, 2026-12). package.ps1 checks for it.
+    Int refreshNo = afGeneration as Int
     If !_ready
-        SNRom_Native.RefreshDone(generation, 0, "not ready: Relationships has not started. " + \
+        SNRom_Native.RefreshDone(refreshNo, 0, "not ready: Relationships has not started. " + \
             "SNRom_Integration.esl (or .esp) is missing or out of date (see snrom.log).")
         Return
     EndIf
@@ -10193,27 +10971,27 @@ Event OnDashboardRefresh(String asEventName, String asScope, Float afGeneration,
     String fromStore = _dashStore
     ; ONCE PER REFRESH, NOT PER BOND: what MARAS and SeverActions know, with
     ; their batch calls, for the DLL's display copies.
-    DashboardPutFacts(generation)
+    DashboardPutFacts(refreshNo)
     Int pushed = 0
     Int count = StorageUtil.FormListCount(None, "SNRom_Roster")
     Int i = 0
     While i < count
         Actor a = StorageUtil.FormListGet(None, "SNRom_Roster", i) as Actor
         If a != None
-            SNRom_Native.PutBondNumbers(generation, a, DashboardNumbers(a))
+            SNRom_Native.PutBondNumbers(refreshNo, a, DashboardNumbers(a))
             If withText
-                SNRom_Native.PutBondText(generation, a, DashboardText(a, fromStore))
+                SNRom_Native.PutBondText(refreshNo, a, DashboardText(a, fromStore))
             EndIf
             pushed += 1
         EndIf
         i += 1
     EndWhile
     If withText
-        SNRom_Native.PutPlaythrough(generation, _dashPlaythrough, fromStore, \
+        SNRom_Native.PutPlaythrough(refreshNo, _dashPlaythrough, fromStore, \
             StorageUtil.GetIntValue(None, "SNRom_SaveId", 0))
         _dashText = True
     EndIf
-    SNRom_Native.RefreshDone(generation, pushed, "ok")
+    SNRom_Native.RefreshDone(refreshNo, pushed, "ok")
 EndEvent
 
 String Function EnrollmentPendingReason(Actor akActor)
@@ -10679,6 +11457,9 @@ Event OnUpdateGameTime()
         ; has been checked - that is what lets a follower recruited mid-session be
         ; picked up on the next tick rather than on the next load.
         ReconcileMarriages()
+        ; A spouse who has wanted a divorce three game days goes to the jarl
+        ; themselves (2.7, D3). One a housekeeping, at most.
+        PursueDivorces()
         ; Alongside it, and for the same reason: Ledger only sees actors whose
         ; points moved, so the marriage gate has to be established here to exist
         ; for an idle follower at all. One HasKeyword read per roster entry once
@@ -11246,9 +12027,82 @@ Event OnTalkAssessed(String asResponse, Int aiSuccess)
             points     = SNRom_Decorators.WeightToPoints("MAJOR")
         EndIf
     EndIf
+    ; -- BECOMING SOMETHING NEW TO EACH OTHER ALSO HAS A FLOOR (2.7, wpm124).
+    ; Bujold the Intrepid, 2026-12-20: POSSESSIVE, an Acquaintance known eight
+    ; days, the player already married several times over - and she agreed to
+    ; be his after one good speech, and was paid LANDMARK 350 for it, a rung in
+    ; one conversation. The marriage floor above caught only a commitment to
+    ; MARRY; agreeing to be partners had no floor at all.
+    ;
+    ; GUARD AGAINST EVERYTHING, NOT ONE MOD (the author): what put the question
+    ; in her mouth was another mod's planted topic, and the next one will be a
+    ; different mod, or a player's speech, or a mood. So this does not ask WHY
+    ; it was said. It asks only whether the bond could bear it yet, from facts
+    ; nothing else writes: their points, their exclusivity, the player's other
+    ; partners, and the days since they joined.
+    ;
+    ;   - Below Confidant: MAJOR. The moment happened and counts, as the
+    ;     marriage floor's does; becoming partners is not a step taken from
+    ;     here. For everyone - the author, 2026-12-20.
+    ;   - POSSESSIVE or CONSUMING with others already in the player's life,
+    ;     below Confidant or known fewer than ShareWaitDays: REAL. Agreeing to
+    ;     be one of several is the thing they find hardest, so being talked
+    ;     into it early is worth least.
+    ;
+    ; The bond prompt says the same to them (0330: "not the last word" waits
+    ; for the same depth and days), so the score and the voice agree.
+    If points > 0 && SNRom_Decorators.Upper(weightWord) == "LANDMARK"
+        String floorWhy = ShareGuard(who)
+        If floorWhy != ""
+            String downTo = "MAJOR"
+            If StringUtil.Find(floorWhy, "one of several") >= 0
+                downTo = "REAL"
+            EndIf
+            Diag(LOG_INFO(), "Talk landmark for " + asked + " (" + landKind + ") downgraded to " + \
+                downTo + ": " + floorWhy + ". The moment counts; it pays in full once the bond can bear it.")
+            weightWord = downTo
+            points     = SNRom_Decorators.WeightToPoints(downTo)
+        EndIf
+    EndIf
 
     ApplyTalkAward(who, points, weightWord, what)
 EndEvent
+
+String Function ShareGuard(Actor akActor)
+    { Why a commitment from this person would come too early, or "" when it
+      would not (wpm124). Mentions "one of several" when the reason is that
+      they are possessive and the player already has others. Read by the talk
+      gate; the bond prompt makes the same test from get_romance. }
+    If akActor == None
+        Return ""
+    EndIf
+    Int held   = PointsOf(akActor)
+    Int excl   = StorageUtil.GetIntValue(akActor, "SNRom_Exclusivity", 50)
+    Int others = SNRom_Decorators.OtherPartners(akActor)
+    Int known  = -1
+    Int wait   = 14
+    If StorageUtil.GetIntValue(None, "SNRom_NativesV", 0) >= 46
+        known = SNRom_Native.DaysKnown(akActor)
+        wait  = SNRom_Native.ShareWaitDays()
+    EndIf
+    If excl >= POSSESSIVE_MIN() && others > 0
+        ; -1 (no join date at all) does not hold them back: only a missing
+        ; record could cause it, and a guard that never lifts is worse.
+        If held < CONFIDANT_MIN()
+            Return "they need to be the only one, the player has " + others + \
+                " other partner(s), and at " + held + " pts they are below Confidant (" + \
+                CONFIDANT_MIN() + "): too soon to agree to be one of several"
+        ElseIf known >= 0 && known < wait
+            Return "they need to be the only one, the player has " + others + \
+                " other partner(s), and they have known the player " + known + " day(s) of " + \
+                wait + ": too soon to agree to be one of several"
+        EndIf
+    EndIf
+    If held < CONFIDANT_MIN()
+        Return held + " pts is below Confidant (" + CONFIDANT_MIN() + ")"
+    EndIf
+    Return ""
+EndFunction
 
 ; ===========================================================================
 ; THE SECOND LOOK AT A BETRAYAL (2.2, WP-N). One at a time; the talk verdict
@@ -11726,7 +12580,7 @@ Function ApplyTalkAward(Actor akActor, Int aiPoints, String asWeight, String asW
     ; can refer to. Everything smaller is a private shift and stays one.
     If landmark
         SkyrimNetApi.RegisterPersistentEvent(akActor.GetDisplayName() + " and " + \
-            Game.GetPlayer().GetDisplayName() + " have named what they are to each other. " + asWhat, \
+            Game.GetPlayer().GetDisplayName() + " have named what they are to each other." + InTheirWords(akActor, asWhat), \
             akActor, Game.GetPlayer())
     EndIf
 
@@ -11740,7 +12594,7 @@ Function ApplyTalkAward(Actor akActor, Int aiPoints, String asWeight, String asW
     ; punishment for one event.
     If rupture
         SkyrimNetApi.RegisterPersistentEvent(akActor.GetDisplayName() + " and " + \
-            Game.GetPlayer().GetDisplayName() + " are no longer what they were to each other. " + asWhat, \
+            Game.GetPlayer().GetDisplayName() + " are no longer what they were to each other." + InTheirWords(akActor, asWhat), \
             akActor, Game.GetPlayer())
         EndRomance(akActor, asWhat)
     EndIf
@@ -11750,7 +12604,7 @@ Function ApplyTalkAward(Actor akActor, Int aiPoints, String asWeight, String asW
     ; is the event, so it is part of what they remember.
     If betrayal
         SkyrimNetApi.RegisterPersistentEvent(akActor.GetDisplayName() + " feels betrayed by " + \
-            Game.GetPlayer().GetDisplayName() + ". " + asWhat, akActor, Game.GetPlayer())
+            Game.GetPlayer().GetDisplayName() + "." + InTheirWords(akActor, asWhat), akActor, Game.GetPlayer())
     EndIf
     ; This award WAS the check: a romance it ended must not ask for another.
     StorageUtil.UnsetIntValue(akActor, "SNRom_TalkSoon")
@@ -12834,8 +13688,10 @@ Function ApplyDrift(Actor akActor, Int aiField, Bool abOpen, String asPattern)
 EndFunction
 
 Function PumpAuthoringQueue()
-    { Starts the next queued authoring, if any and if nothing is in flight. }
-    If _pendingActor != None
+    { Starts the next queued authoring, if any and if nothing is in flight
+      or still being applied. The handler that is applying calls for an
+      update when it finishes, so the queue is not stranded here. }
+    If _pendingActor != None || AuthorApplying()
         Return
     EndIf
     Int n = StorageUtil.FormListCount(None, "SNRom_AuthorQueue")
@@ -12859,6 +13715,10 @@ Event OnDispositionAuthored(String asResponse, Int aiSuccess)
       early exits, and an open dashboard wants the row - traits as well as the
       prose ApplyProse pushes - after whichever one runs. A re-author or
       preference repair started from the dashboard ends here. }
+    ; Shut before anything else, so nothing can start the next authoring
+    ; until this one's picks are on (see _authorApplying).
+    _authorApplying = True
+    _authorApplyingAt = Utility.GetCurrentRealTime()
     Actor who = _pendingActor
     _limitPicks = "?"
     _otherPicks = "?"
@@ -12868,6 +13728,8 @@ Event OnDispositionAuthored(String asResponse, Int aiSuccess)
     SyncAfterAuthoring(who, _limitPicks)
     ApplyOtherBlocks(who, _otherPicks)
     _otherCount = 0
+    _authorApplying = False
+    RegisterForSingleUpdate(2.0)   ; the queue's next, now the slot is free
     If _dashText || _dashNatives >= 14
         PushBond(who, 0)
     EndIf
@@ -14318,14 +15180,29 @@ Int Function OtherTabRank(String asTab) Global
 EndFunction
 
 Int Function OTHER_SA_MAX() Global
-    { SeverActions' tabs, ranks 1-9: the author's "four to six", never more. }
-    Return 6
+    { SeverActions' tabs, ranks 1-9. A loose ceiling against a runaway answer,
+      nothing more (2.7, B1): the prompt asks for judgement, not a count, and
+      ParseOtherPicks logs whenever this is what stopped it. Was 6, "four to
+      six", through 2.6. }
+    Return 12
 EndFunction
 
-Int Function OTHER_AROUSAL_MAX() Global
-    { Our Arousal tabs, ranks 10-12: one Appetite (a one-block tab) and a few
-      of what stirs and cools them. }
-    Return 5
+Int Function OTHER_AROUSAL_MAX(Int aiRank) Global
+    { Our Arousal tabs, each its own: Appetite (rank 10) exactly one, a rule
+      of logic, since a person has one appetite; Stirred By (11) and Cooled
+      By (12) a loose ceiling of four each against a runaway answer, as for
+      SeverActions' tabs (B1), logged when it applies. The prompt asks for "a
+      few of each, only where the material supports them".
+
+      ONE LIMIT FOR ALL THREE, 5, through wpm114 (the author, 2026-12-10:
+      "replace the combined limit"). It was never a decision, only a reading
+      of "a few", and it bound in practice: picks are kept in list order, so
+      Stirred By used the room and Cooled By, listed last, was what got
+      dropped - Frea lost four, and few characters had any Cooled By. }
+    If aiRank == 10
+        Return 1
+    EndIf
+    Return 4
 EndFunction
 
 String Function OtherBlocksCatalogue(Actor akActor)
@@ -14451,14 +15328,16 @@ EndFunction
 String Function ParseOtherPicks(String asResponse)
     { OTHER_BLOCKS as "|"-joined keys from the catalogue; "" for NONE; "?" when
       the line is missing (a truncated answer, or nothing was offered).
-      At most six from SeverActions' tabs and five from our Arousal tabs,
-      unknown numbers dropped. A run of four or more consecutive
-      numbers is refused whole: that is the list copied down, not a choice
-      (snrom-prompt-lessons). }
+      At most OTHER_SA_MAX from SeverActions' tabs and OTHER_AROUSAL_MAX from
+      each of our Arousal tabs, unknown numbers dropped. The list copied down is
+      refused whole (snrom-prompt-lessons): a run of six consecutive numbers,
+      or of four starting at the top. Through 2.6 any run of four was refused,
+      but with up to twelve allowed, four neighbours in one tab can be a real
+      choice. }
+    String line = SNRom_Decorators.FieldValue(asResponse, "OTHER_BLOCKS:")
     If _otherCount <= 0
         Return "?"
     EndIf
-    String line = SNRom_Decorators.FieldValue(asResponse, "OTHER_BLOCKS:")
     If line == ""
         Return "?"
     EndIf
@@ -14468,9 +15347,10 @@ String Function ParseOtherPicks(String asResponse)
     String picks = "|"
     Int got = 0
     Int gotSA = 0
-    Int gotAro = 0
+    Int[] gotTab = Utility.CreateIntArray(3)   ; Appetite, Stirred By, Cooled By
     Int run = 1
     Int longest = 1
+    Int fromTop = 0      ; length of a run that began at entry 1
     Int prev = -9
     Int i = 0
     While i < words.Length
@@ -14479,12 +15359,13 @@ String Function ParseOtherPicks(String asResponse)
         If num >= 1 && num <= rk.Length
             r = rk[num - 1] as Int
         EndIf
-        Bool room = (r >= 1 && r <= 9 && gotSA < OTHER_SA_MAX()) || (r >= 10 && gotAro < OTHER_AROUSAL_MAX())
+        Bool room = (r >= 1 && r <= 9 && gotSA < OTHER_SA_MAX()) || \
+            (r >= 10 && r <= 12 && gotTab[r - 10] < OTHER_AROUSAL_MAX(r))
         If room && num <= keys.Length && StringUtil.Find(picks, "|" + keys[num - 1] + "|") < 0
             picks += keys[num - 1] + "|"
             got += 1
             If r >= 10
-                gotAro += 1
+                gotTab[r - 10] = gotTab[r - 10] + 1
             Else
                 gotSA += 1
             EndIf
@@ -14496,11 +15377,14 @@ String Function ParseOtherPicks(String asResponse)
             If run > longest
                 longest = run
             EndIf
+            If num == run && run > fromTop
+                fromTop = run
+            EndIf
             prev = num
         EndIf
         i += 1
     EndWhile
-    If longest >= 4
+    If longest >= 6 || fromTop >= 4
         Diag(LOG_WARN(), "OTHER_BLOCKS '" + line + "' is a run down the list, not a choice - none applied.")
         Return ""
     EndIf
