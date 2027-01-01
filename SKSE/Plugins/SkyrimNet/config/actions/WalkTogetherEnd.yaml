@@ -1,0 +1,36 @@
+# 2.8, walking side by side: the end of one, said by either. Only for whoever
+# is walking with the player now (native/src/May.cpp). See WalkTogether.
+
+name: WalkTogetherEnd
+version: 2
+label: stop walking together
+summary: "The walk with {{ player.name }} ends here: one of you has had enough, or has something else to do."
+category: movement
+risk: normal
+description: |
+  End the walk you are on with {{ player.name }}. You stop walking at their side and go back to what you were doing.
+
+  USE WHEN one of you says it is enough: {{ player.name }} says to stop, thanks you for the walk or says goodbye, or you say you have to go or want to rest. It comes before any other action in that reply.
+
+  DO NOT USE for a pause to look at something or to talk where you stand: you stop when they stop, and the walk goes on.
+
+questEditorId: SNRom_Quest
+scriptName: SNRom_Bridge
+executionFunctionName: WalkTogetherEnd
+
+parameterMapping:
+  - type: speaker
+    name: akActor
+    description: you, the one walking beside them
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: "snrom_may"
+        arguments: ["currentActor", "WalkTogetherEnd"]
+        comparisonOperator: "=="
+        expectedValue: "yes"
+    logicalOperator: "AND"
+    required: true
+
+enabled: true
+defaultPriority: 5

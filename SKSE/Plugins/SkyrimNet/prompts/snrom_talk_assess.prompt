@@ -368,6 +368,18 @@ THEIR OWN ACCOUNT, IN PRIVATE — the least guarded source, and the one to trust
 {% endfor %}
 {% endif %}
 
+{# ALREADY WEIGHED (2.8, 2026-12-29). A diary entry is filtered by when it was
+   WRITTEN, so one written the morning after told the evening again, and
+   Hilund's REAL was paid twice for one talk. What lately moved the bond is
+   listed (SNRom_Native.AlreadyWeighed), next to the sources that retell. #}
+{% if exists("already_weighed") and length(already_weighed) > 0 %}
+ALREADY COUNTED — what moved them lately, and has been weighed in full
+{% for w in already_weighed %}
+- {{ w.when }}: {{ w.what }}
+{% endfor %}
+A diary or a memory often tells the same moment over again, in other words and after the fact. A moment listed here counts for nothing more, however strongly it is retold. Only what is new counts: something else that passed between them, or a real change in how {{ npc_name }} sees it since.
+
+{% endif %}
 Read these three against each other, and where they disagree believe the private
 one. What they said aloud is what they were willing to risk saying; people go vague
 and non-committal exactly when something matters and they do not yet know it is
@@ -416,6 +428,32 @@ WEIGHT — how far this moved them:
 - `MAJOR` — it shook what they believed about {{ player.name }}. They now doubt their word or their promises, ask what they are to each other, or draw a line that was not there before.
 - Past `MAJOR` there is no rung, only `BETRAYAL`: when what {{ npc_name }} doubts is no longer in doubt — the promise the bond rested on was broken in front of them — it is that, judged as above.
 A bad mood that leaves their view of {{ player.name }} where it was is still `NOTHING`. Being demeaned, or watching someone else demeaned, is not a bad mood.
+
+{# WHAT OTHER PARTNERS MEAN TO THEM (2.8, wpm149). npc_sharing is their
+   Exclusivity as a band, 0 when it is no question for them (SharingBand). It
+   was never given here: someone untroubled by others was judged as anyone
+   would be, and a follower at 0 was betrayed by a night with someone else.
+   Papyrus holds the limit; this is so the judgement agrees with it. Stated
+   as settled, because their profile seldom says and the ordinary reading of
+   such a scene is the wrong one for them. #}
+{% if exists("npc_sharing") and npc_sharing > 0 %}
+
+**HOW {{ npc_name }} TAKES {{ player.name }} HAVING OTHERS.** This is settled about them, and it outranks how most people would take it.
+{% if npc_sharing == 1 %}
+It does not trouble them. {{ player.name }} wanting, courting, bedding or marrying someone else takes nothing away, even in front of them, and is no loss of any size by itself.
+{% else if npc_sharing == 2 %}
+They are comfortable sharing {{ player.name }}. Someone else being wanted, courted, bedded or married, even in front of them, can be a pang and is no more than that.
+{% else if npc_sharing == 3 %}
+They expect to be the only one, as most people do, unless the two of them agreed otherwise. Others they already knew of when they came this far are not news to them.
+{% else if npc_sharing == 4 %}
+They need to be the only one. Someone else is hard for them every time, and harder done in front of them, though others they already knew of are not news.
+{% else %}
+They could not share {{ player.name }} at all, and it would be no small thing to them to learn they had to.
+{% endif %}
+{% if npc_sharing <= 2 %}
+What still costs in full is how it was done: being lied to about it, a promise to them broken, being humiliated, cast aside or treated cruelly over it.
+{% endif %}
+{% endif %}
 
 {# NO DIRECTION IS NAMED FOR BETRAYAL, 2026-10-09. Step 2 added "and AWAY for
    BETRAYAL" here, and the model merged the two fields: twice it answered
@@ -494,5 +532,8 @@ ADDRESS: <NONE, unless one of them explicitly set or changed, in WHAT WAS SAID a
    instead of on its six-hour turn, so the spark follows the conversation that
    earned it. The spark judge still decides. A wrong YES here costs one read. #}
 ROMANTIC: <YES|NO>   <- YES if, in WHAT WAS SAID above, either of them showed romantic interest in the other - flirting with them, courting them, wanting more than friendship from them. Answer truthfully; nothing about the score depends on it.
+{% if exists("npc_sharing") and (npc_sharing == 1 or npc_sharing == 2) %}
+OTHERS_ONLY: <YES|NO>   <- when it went `AWAY`: YES if all it was about is that {{ player.name }} was close to someone else. NO if a lie, a broken promise, cruelty or neglect had a part in it. NO when it went `TOWARD`.
+{% endif %}
 ACT: <omit unless WEIGHT is `BETRAYAL`, or `MAJOR` going `AWAY`. The words from the record above that show what {{ player.name }} did, copied as they appear.>
 WHAT: <if not NOTHING, one sentence in their voice naming the specific thing above that did it — spoken, remembered or written, whichever actually carries it. If NOTHING, write NONE.>

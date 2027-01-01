@@ -41,6 +41,11 @@ namespace SNRom::Family {
     // reference form ids, 0 when unrecorded }]. Empty without Kinship 1.10.
     nlohmann::json PlayerChildren();
 
+    // The same list as Kinship gives it, every field of it (2.8): record,
+    // motherId, fatherId, motherKind and the rest (Kinship 1.13's AllChildren),
+    // except that each parent's id is the one they have in this load order (Drift.h). Empty without Kinship 1.10.
+    nlohmann::json KinshipChildren();
+
     // THE PLAYER'S DESCENDANTS (wpm47), for the roster's family filter and
     // its "Your daughter" lines. Their children from Kinship, by reference
     // (Kinship 1.10.0-dev4's refId); each further generation from the game's

@@ -51,6 +51,82 @@ namespace SNRom::History {
             return calendar ? calendar->GetCurrentGameTime() : 0.0f;
         }
 
+        // About 70 minutes of game time: 3.6 real minutes at the game's own
+        // time scale, 7 at half of it.
+        constexpr float kSameDays = 0.05f;
+
+        // How alike two reasons must be to be one moment. Measured on 1,921
+        // pairs from play (2026-12-30): of 47 pairs of moments marked this
+        // close together, the different ones reached 0.53; the same thing told
+        // again began at about 0.6.
+        constexpr float kSameText = 0.62f;
+
+        // Each two neighbouring letters of a text, sorted. Letters and not
+        // words, so that it holds in every language, spaces or none; spaces,
+        // punctuation and ASCII case do not count.
+        std::vector<std::uint64_t> Pairs(const std::string& a_text) {
+            std::vector<std::uint64_t> out;
+            std::uint32_t              last = 0;
+            for (std::size_t i = 0; i < a_text.size();) {
+                const auto    lead = static_cast<unsigned char>(a_text[i]);
+                std::size_t   length = lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : lead >= 0xC0 ? 2 : 1;
+                std::uint32_t letter = 0;
+                for (std::size_t j = 0; j < length && i + j < a_text.size(); ++j) {
+                    letter = (letter << 8) | static_cast<unsigned char>(a_text[i + j]);
+                }
+                i += length;
+                if (letter < 0x80) {
+                    if (letter >= 'A' && letter <= 'Z') {
+                        letter += 'a' - 'A';
+                    }
+                    if (!((letter >= 'a' && letter <= 'z') || (letter >= '0' && letter <= '9'))) {
+                        continue;
+                    }
+                }
+                if (last != 0) {
+                    out.push_back((static_cast<std::uint64_t>(last) << 32) | letter);
+                }
+                last = letter;
+            }
+            std::ranges::sort(out);
+            return out;
+        }
+
+        // 0 nothing in common, 1 the same: the share of letter pairs both have.
+        float Alike(const std::string& a_one, const std::string& a_other) {
+            const auto one = Pairs(a_one);
+            const auto other = Pairs(a_other);
+            if (one.empty() || other.empty()) {
+                return 0.0f;
+            }
+            std::vector<std::uint64_t> both;
+            std::ranges::set_intersection(one, other, std::back_inserter(both));
+            return 2.0f * static_cast<float>(both.size()) / static_cast<float>(one.size() + other.size());
+        }
+
+        // The newest change from a_first on that tells of the same thing, moved
+        // the same way and is recent enough; the size when there is none. Call
+        // with the lock held.
+        std::size_t FindSame(const std::deque<Entry>& a_entries, std::size_t a_first, const std::string& a_reason,
+                             std::int32_t a_delta) {
+            const float now = GameDay();
+            for (std::size_t i = a_first; i < a_entries.size(); ++i) {
+                const auto& e = a_entries[i];
+                const float ago = now - e.day;
+                if (ago > kSameDays) {
+                    break;
+                }
+                if (ago < 0.0f || e.delta == 0 || (e.delta > 0) != (a_delta > 0) ||
+                    (e.kind != "moment" && e.kind != "talk" && e.kind != "withheld")) {
+                    continue;
+                }
+                if (Alike(e.reason, a_reason) >= kSameText) {
+                    return i;
+                }
+            }
+            return a_entries.size();
+        }
+
         bool WriteString(SKSE::SerializationInterface* a_intfc, const std::string& a_text) {
             const auto length = static_cast<std::uint16_t>(a_text.size());
             return a_intfc->WriteRecordData(length) &&
@@ -206,6 +282,42 @@ namespace SNRom::History {
         return true;
     }
 
+    std::int32_t SameMoment(std::int32_t a_formId, const std::string& a_reason, std::int32_t a_delta) {
+        const std::scoped_lock lock{ g_lock };
+        const auto it = g_bonds.find(static_cast<std::uint32_t>(a_formId));
+        if (it == g_bonds.end() || a_delta == 0) {
+            return 0;
+        }
+        const auto i = FindSame(it->second, 0, a_reason, a_delta);
+        return i < it->second.size() ? it->second[i].delta : 0;
+    }
+
+    bool JoinMoment(std::int32_t a_formId) {
+        const std::scoped_lock lock{ g_lock };
+        const auto it = g_bonds.find(static_cast<std::uint32_t>(a_formId));
+        if (it == g_bonds.end() || it->second.size() < 2) {
+            return false;
+        }
+        auto&      entries = it->second;
+        const auto rest = entries.front();
+        const auto i = FindSame(entries, 1, rest.reason, rest.delta);
+        // A withheld change moved no points and one that landed did: those two
+        // stay apart, each true as it stands.
+        if (i >= entries.size() || (entries[i].kind == "withheld") != (rest.kind == "withheld")) {
+            return false;
+        }
+        entries[i].delta += rest.delta;
+        if (rest.kind != "withheld") {
+            // As if it had been the full value then: every total since is that
+            // much more.
+            for (std::size_t j = 1; j <= i; ++j) {
+                entries[j].total += rest.delta;
+            }
+        }
+        entries.pop_front();
+        return true;
+    }
+
     std::optional<float> Oldest(std::int32_t a_formId) {
         const std::scoped_lock lock{ g_lock };
         const auto it = g_bonds.find(static_cast<std::uint32_t>(a_formId));
@@ -217,6 +329,41 @@ namespace SNRom::History {
             oldest = std::min(oldest, e.day);
         }
         return oldest;
+    }
+
+    bool Move(std::uint32_t a_from, std::uint32_t a_to) {
+        const std::scoped_lock lock{ g_lock };
+        if (!g_bonds.contains(a_from) || g_bonds.contains(a_to)) {
+            return false;
+        }
+        auto node = g_bonds.extract(a_from);
+        node.key() = a_to;
+        g_bonds.insert(std::move(node));
+        return true;
+    }
+
+    std::string AlreadyWeighed(std::int32_t a_formId) {
+        constexpr float       kDays = 3.0f;
+        constexpr std::size_t kMost = 5;
+        auto                  out = nlohmann::json::array();
+        const float           now = GameDay();
+        const std::scoped_lock lock{ g_lock };
+        if (const auto it = g_bonds.find(static_cast<std::uint32_t>(a_formId)); it != g_bonds.end()) {
+            for (const auto& e : it->second) {
+                const float ago = now - e.day;
+                if (out.size() >= kMost || ago > kDays) {
+                    break;
+                }
+                if (ago < 0.0f || e.reason.empty() || (e.kind != "talk" && e.kind != "moment")) {
+                    continue;
+                }
+                const auto days = static_cast<int>(ago + 0.5f);
+                out.push_back({ { "what", e.reason },
+                                { "when", days == 0 ? std::string("within the last half day") :
+                                          days == 1 ? std::string("about a day ago") : std::format("about {} days ago", days) } });
+            }
+        }
+        return out.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
     }
 
     nlohmann::json Recent(std::int32_t a_formId) {

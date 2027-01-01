@@ -18,10 +18,17 @@
 
 customCategory: marriage
 name: MarriageColdFeet
+# SkyrimNet 1.5 reads these (Actions v2). 1.4 passes over them and reads the
+# rest: customCategory, and the description before the reply, not after it.
+version: 2
+label: stop the wedding
+summary: "You are being married to {{ player.name }} now, and you stop it."
+category: relationships
+risk: medium
 description: |
   You are being married to {{ player.name }}, now, and you cannot go through with it - not today, perhaps not at all.
 
-  USE only when you stop the wedding yourself: you say you cannot, or you walk away from it. Not for nerves you push through, and not for a yes. You stay engaged unless you also end the engagement.
+  USE only when you stop the wedding yourself: you say you cannot, or you walk away from it. Saying so is itself the action. Not for nerves you push through, and not for a yes. You stay engaged unless you also end the engagement.
 
 questEditorId: SNRom_Quest
 scriptName: SNRom_Bridge
@@ -33,6 +40,8 @@ parameterMapping:
     description: you, the one being married
   - type: dynamic
     name: asWhy
+    slot: reason
+    kind: text
     description: "one sentence, in your own voice, of why you cannot"
     optional: true
     default: ""
@@ -50,7 +59,8 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
 
-eventString: "{{ actor.name }} could not say yes to {{ player.name }}."
+# No eventString: it is written whether or not anything is recorded, so
+# SNRom_Bridge writes the event, once something is.
 isShortLived: false
 
 enabled: true

@@ -421,6 +421,12 @@ Bool Function RomanceOk(Actor akActor) Global
     If akActor == None
         Return False
     EndIf
+    ; NOR IS ANY CHILD (2.8), and no setting changes it. RomanceApplicability
+    ; has always said so; this gate, which a spark passes, did not ask, and no
+    ; spark reached a child only because the model never offered one.
+    If akActor.IsChild()
+        Return False
+    EndIf
     ; THE PLAYER'S OWN CHILD IS NEVER A ROMANTIC PROSPECT. This sits ABOVE the
     ; marriage override deliberately: that override exists to stop an inferred
     ; trait deleting a real relationship, and nothing should be able to argue

@@ -52,6 +52,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 113.92,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 27.25,
@@ -104,6 +105,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 134.88,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 34.25,
@@ -156,6 +158,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 49.28,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 41.25,
@@ -208,6 +211,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 65.65,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -259,6 +263,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 214.33,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 192.45,
@@ -312,6 +317,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 134.46,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 55.25,
@@ -364,6 +370,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 214.15,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 214.02,
@@ -418,6 +425,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.37,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 212.72,
@@ -471,6 +479,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 214.05,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 213.93,
@@ -524,6 +533,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 214.37,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 214.28,
@@ -577,6 +587,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 171.95,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 171.53,
@@ -630,6 +641,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 171.25,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 153.01,
@@ -683,6 +695,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 208.5,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 178.18,
@@ -737,6 +750,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.32,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 62.25,
@@ -789,6 +803,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 206.16,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 168.17,
@@ -842,6 +857,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 206.1,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 173.02,
@@ -895,6 +911,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 199.26,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 69.25,
@@ -947,6 +964,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 155.53,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -998,6 +1016,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 168.87,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 83.25,
@@ -1050,6 +1069,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 209.96,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 195.46,
@@ -1103,6 +1123,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 186.5,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 90.25,
@@ -1155,6 +1176,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 187.2,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 97.25,
@@ -1207,6 +1229,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 130.21,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -1258,6 +1281,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 181.76,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 111.25,
@@ -1310,6 +1334,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 161.41,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 118.25,
@@ -1362,6 +1387,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 194.01,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 125.25,
@@ -1415,6 +1441,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 169.28,
@@ -1468,6 +1495,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 163.33,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 159,
@@ -1521,6 +1549,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 143.42,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -1573,6 +1602,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 191.75,
@@ -1626,6 +1656,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 93.96,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 139.25,
@@ -1679,6 +1710,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 204.94,
@@ -1732,6 +1764,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 205.66,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 146.25,
@@ -1784,6 +1817,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 139.59,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 23.25,
@@ -1836,6 +1870,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 137.52,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -1887,6 +1922,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 181.68,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 161.69,
@@ -1940,6 +1976,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 184.8,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "dialogue",
         "joinedAt": 37.25,
@@ -1992,6 +2029,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 209.02,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "dialogue",
         "joinedAt": 44.25,
@@ -2044,6 +2082,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 152.81,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "dialogue",
         "joinedAt": 51.25,
@@ -2096,6 +2135,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 213.62,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "dialogue",
         "joinedAt": null
@@ -2147,6 +2187,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 144.96,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "dialogue",
         "joinedAt": 65.25,
@@ -2199,6 +2240,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 174.91,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "dialogue",
         "joinedAt": 158.28,
@@ -2252,6 +2294,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 86.5,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "unknown",
         "joinedAt": 72.25,
@@ -2304,6 +2347,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 174.97,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "unknown",
         "joinedAt": 79.25,
@@ -2356,6 +2400,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 164.34,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "unknown",
         "joinedAt": null
@@ -2407,6 +2452,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 200.92,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "unknown",
         "joinedAt": 93.25,
@@ -2459,6 +2505,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 119.44,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 100.25,
@@ -2511,6 +2558,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 129.85,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 107.25,
@@ -2563,6 +2611,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 43.75,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -2614,6 +2663,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 179.87,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 156.2,
@@ -2668,6 +2718,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 121.25,
@@ -2720,6 +2771,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 174.35,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 128.25,
@@ -2772,6 +2824,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 106.29,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 135.25,
@@ -2824,6 +2877,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 175.41,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -2875,6 +2929,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 144.21,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 149.25,
@@ -2928,6 +2983,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.35,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 26.25,
@@ -2980,6 +3036,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 213.93,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 33.25,
@@ -3032,6 +3089,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 124.95,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -3083,6 +3141,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 96.99,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 47.25,
@@ -3135,6 +3194,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 173.91,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 54.25,
@@ -3188,6 +3248,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 61.25,
@@ -3240,6 +3301,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 77.15,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -3291,6 +3353,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 110.62,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 75.25,
@@ -3344,6 +3407,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.33,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 82.25,
@@ -3396,6 +3460,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 179.5,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 176.15,
@@ -3449,6 +3514,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 204.41,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 89.25,
@@ -3501,6 +3567,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 71.58,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -3552,6 +3619,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 201.93,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 158.99,
@@ -3605,6 +3673,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 148.41,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 103.25,
@@ -3657,6 +3726,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 174.41,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 159.28,
@@ -3710,6 +3780,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 173.98,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 151.8,
@@ -3763,6 +3834,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 205.05,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 110.25,
@@ -3815,6 +3887,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 145.53,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 117.25,
@@ -3867,6 +3940,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 201.89,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 196.94,
@@ -3920,6 +3994,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 162.57,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 160.83,
@@ -3973,6 +4048,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 169.37,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -4024,6 +4100,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 157.84,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 131.25,
@@ -4076,6 +4153,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 59.11,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 138.25,
@@ -4128,6 +4206,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 190.11,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 145.25,
@@ -4180,6 +4259,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 77.31,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -4232,6 +4312,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.34,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 176.06,
@@ -4285,6 +4366,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 197.84,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 188.77,
@@ -4338,6 +4420,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 196.04,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 190.93,
@@ -4391,6 +4474,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 136.58,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 29.25,
@@ -4443,6 +4527,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 130.11,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 36.25,
@@ -4495,6 +4580,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 152.47,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 43.25,
@@ -4547,6 +4633,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 202.44,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -4598,6 +4685,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 214.19,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 160.25,
@@ -4652,6 +4740,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.37,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 151.57,
@@ -4705,6 +4794,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 29.97,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 57.25,
@@ -4757,6 +4847,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 70.61,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 64.25,
@@ -4809,6 +4900,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 117.96,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 71.25,
@@ -4861,6 +4953,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 158.36,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -4913,6 +5006,7 @@
       "followingBy": "severactions",
       "nearby": false,
       "lastFollowingAt": 214.32,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 192.02,
@@ -4966,6 +5060,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 82.36,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 85.25,
@@ -5018,6 +5113,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 203.85,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 203.14,
@@ -5071,6 +5167,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 167.94,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 92.25,
@@ -5123,6 +5220,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 142,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 99.25,
@@ -5175,6 +5273,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 193.82,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -5226,6 +5325,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 205.73,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 113.25,
@@ -5278,6 +5378,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 101.16,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 120.25,
@@ -5331,6 +5432,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.33,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 127.25,
@@ -5384,6 +5486,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.36,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -5435,6 +5538,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 195.08,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 165.84,
@@ -5488,6 +5592,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 183.26,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 166.64,
@@ -5541,6 +5646,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 166.62,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 152.87,
@@ -5624,6 +5730,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 198.48,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 141.25,
@@ -5688,6 +5795,7 @@
       "followingBy": "severactions",
       "nearby": true,
       "lastFollowingAt": 214.37,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 181.92,
@@ -5753,6 +5861,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 184.92,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 148.25,
@@ -5805,6 +5914,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 202.35,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 165.09,
@@ -5858,6 +5968,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 175.57,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 25.25,
@@ -5910,6 +6021,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 165.68,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -5961,6 +6073,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 210.4,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 203.77,
@@ -6014,6 +6127,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 125.23,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 39.25,
@@ -6066,6 +6180,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 182.92,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 46.25,
@@ -6118,6 +6233,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 46.36,
+      "lastTogether": 205.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 53.25,
@@ -6170,6 +6286,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": 107.97,
+      "lastTogether": 213.37,
       "enrollment": {
         "by": "following",
         "joinedAt": null
@@ -6221,6 +6338,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 202.68,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 67.25,
@@ -6273,6 +6391,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 196.6,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 161.84,
@@ -6326,6 +6445,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 201.13,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 198.5,

@@ -2,6 +2,11 @@
 
 #include "PCH.h"
 
+#include "GrownUp.h"
+#include "Stories.h"
+#include "Together.h"
+#include "Upbringing.h"
+
 #include "Dashboard.h"
 #include "Dates.h"
 #include "Display.h"
@@ -476,6 +481,21 @@ namespace SNRom::Api {
                     const std::string_view name{ a_event->eventName.c_str() };
                     if (name.starts_with("SNKin_") && name != "SNKin_RefreshBio") {
                         FamilyChanged();
+                        // 2.8. The bond first: the child's body is about to be
+                        // deleted. NOTHING ESCAPES into whoever sent it.
+                        try {
+                            GrownUp::HeardKinship(name.data(), a_event->strArg.c_str());
+                            Upbringing::HeardKinship(name.data(), a_event->strArg.c_str());
+                        } catch (const std::exception& e) {
+                            SKSE::log::error("Kinship's {} could not be read: {}", name, e.what());
+                        }
+                    } else {
+                        try {
+                            Stories::HeardEvent(name.data(), a_event->strArg.c_str());
+                        } catch (const std::exception& e) {
+                            SKSE::log::error("{} could not be read: {}", name, e.what());
+                        }
+                        Together::HeardEvent(name.data(), a_event->strArg.c_str(), a_event->numArg);
                     }
                 }
                 return RE::BSEventNotifyControl::kContinue;
@@ -533,10 +553,17 @@ namespace SNRom::Api {
             RebuildFamily();
             std::size_t enrolled = 0;
             std::size_t listeners = 0;
+            std::vector<std::uint32_t> everyone;
             {
                 const std::shared_lock lock{ g_valuesLock };
                 enrolled = g_last.size();
+                for (const auto& [id, values] : g_last) {
+                    everyone.push_back(static_cast<std::uint32_t>(id));
+                }
             }
+            // 2.8: moments together start now for a bond from before them.
+            Together::BeginAll(everyone);
+            Upbringing::Refresh();
             {
                 const std::scoped_lock lock{ g_listenersLock };
                 listeners = g_listeners.size();

@@ -26,6 +26,7 @@
   "act.notFollowing": "{0} seninle yolculuk etmiyor.",
   "act.notMarried": "Relationships kaydına göre {0} seninle evli değil.",
   "act.notNear": "{0} yakınında değil.",
+  "act.notWalking": "{0} şu anda seninle yürümüyor.",
   "act.replaceBlocks": "{1} üzerinden {0} biyo blok kaldırıldı. Karakter yeniden yazılıyor; yeni bloklar yanıt gelince eklenecek.",
   "act.replaceLeft": "Hâlâ duruyor, istemiyorsan SeverActions'ta kaldır: {0}.",
   "act.replaceNoBlocks": "{0} karakteri yeniden yazılıyor. Bu oyunda biyo bloklar yönetilmiyor, bu yüzden hiçbiri değiştirilmedi.",
@@ -36,6 +37,7 @@
   "act.undo.done": "Geri alındı. {0}, hiç olmamış gibi {1} puanda.",
   "act.undo.gone": "Bu değişiklik artık {0} geçmişinde gösterildiği gibi yok. Paneli yeniden aç ve tekrar dene.",
   "act.undo.needsDll": "Bir değişikliği geri almak için aynı sürümün Relationships DLL'si gerekir.",
+  "act.walkEnded": "Yürüyüşün bitti: {0}.",
   "act.write": "Yaz",
   "action.adoptLegacyStore.confirm": "Bu kayıt ana depoyu sahiplenir. Başka bir kayıt ona sahipse, bir sonraki yüklemede kendi deposunu alır.",
   "action.adoptLegacyStore.help": "Bu kaydı özgün depoya geri bağlar ve sahiplenir. Yukarıdaki işlemi geri alır.",
@@ -61,6 +63,8 @@
   "action.elsewhere.label": "Evliliği kendi modlarına bırak",
   "action.elsewhere.labelOff": "Evliliklerini Relationships üstlensin",
   "action.elsewhere.needs": "Hiçbir şey: nerede olurlarsa olsunlar çalışır.",
+  "action.endWalk.help": "Seninle yan yana yürüyor.",
+  "action.endWalk.label": "Yürüyüşü bitir",
   "action.enrollActor.help": "Bunu açarken baktığın kişiyle, seni takip etsin ya da etmesin, bir bağ başlatır. Karakteri yazılır ve geçmişi sonraki birkaç dakikada okunur.",
   "action.enrollActor.label": "Listeye ekle",
   "action.enrollActor.needs": "Paneli açtığında nişangâhındaydı.",
@@ -441,6 +445,7 @@
   "detail.joined.real": "Senin saatinle {0}",
   "detail.joined.unknown": "Tarihler tutulmadan önce",
   "detail.lastFollowing": "Seni son takip ettiği zaman",
+  "detail.lastTogether": "Son birlikte olduğunuz zaman",
   "detail.marasRuns": "MARAS'ın evlilikleri aktarılana kadar evliliği MARAS yönetir. Onları Oyun Onarımları'ndan aktar ve oyunu yeniden başlat: böylece evliliği Relationships yönetir ve MARAS kurulu kalsa bile kenara çekilir. Ardından MARAS'ı kaldırmak temiz bitiştir.",
   "detail.marriageElsewhere": "Kendi modlarına bırakıldı: Relationships teklif, nişan ya da düğün sunmaz ve oyun kaydeder kaydetmez evliliği kaydeder.",
   "detail.marriageSection": "Evlilik",
@@ -866,6 +871,7 @@
   "trait.ardor.value": "{0} (4 üzerinden {1})",
   "trait.basis.inferred": "varsayılan",
   "trait.basis.unknown": "bilinmiyor",
+  "trait.child": "Bir çocuk. Karakteri büyüdüğünde yazılır.",
   "trait.drawnTo": "İlgi duyduğu",
   "trait.exclusivity": "Tekelcilik",
   "trait.exclusivity.value": "{0} (100 üzerinden {1})",
@@ -945,5 +951,6 @@
   "tree.you": "Sen",
   "tree.youAnd": "Sen ve {0}",
   "tree.zoomIn": "Yakınlaştır",
-  "tree.zoomOut": "Uzaklaştır"
+  "tree.zoomOut": "Uzaklaştır",
+  "walk.hint": "{0} yanında yürüyor. Yeterli gelince söyle ya da yürüyüşü kartından bitir."
 }

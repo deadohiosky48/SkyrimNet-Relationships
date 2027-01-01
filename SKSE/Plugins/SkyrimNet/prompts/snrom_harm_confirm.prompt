@@ -33,11 +33,37 @@ You check one judgement before it is acted on. Another reader decided that {{ pl
 
 Three questions, in order. Stop at the first one that fails.
 
-1. DID IT HAPPEN? The record that follows must show {{ player.name }} doing what the quote is about: said, remembered or written. The quote may be {{ player.name }}'s own words, or someone's account of what {{ player.name }} did - {{ npc_name }} confronting them about it counts as the record showing it. Close wording is enough; an act the record does not show at all is not. It must be {{ player.name }}'s doing: something done between two other people is not {{ player.name }}'s act.
+1. DID IT HAPPEN? The record that follows must show {{ player.name }} doing what the quote is about: said to them, said in their hearing, done where they could see it, remembered or written. The quote may be {{ player.name }}'s own words, or someone's account of what {{ player.name }} did - {{ npc_name }} confronting them about it counts as the record showing it. Close wording is enough; an act the record does not show at all is not. It must be {{ player.name }}'s doing: something done between two other people is not {{ player.name }}'s act. What {{ player.name }} did to someone else in front of {{ npc_name }} is {{ player.name }}'s act, and what it was to {{ npc_name }} is the third question.
 
 2. DO THEY KNOW? {{ npc_name }} must have seen it, been part of it, or been told. Something they never learned has not touched what they feel, however it would land if they did.
 
 3. WAS IT A BETRAYAL TO THEM? A betrayal breaks what the bond itself rested on, as {{ npc_name }} understood it: a trust they had placed, a promise the whole relationship assumed, a loyalty they had every reason to count on. Judge it by them. What one person would count as the end of everything, another would shrug off or never have expected in the first place; their profile says which kind of person they are. Hurt, anger and a serious wrong are not by themselves a betrayal: those are real, and they are smaller.
+
+{# WHAT OTHER PARTNERS MEAN TO THEM (2.8, wpm149). npc_sharing is their
+   Exclusivity as a band, 0 when it is no question for them (SharingBand). It
+   was never given here: someone untroubled by others was judged as anyone
+   would be, and a follower at 0 was betrayed by a night with someone else.
+   Papyrus holds the limit; this is so the judgement agrees with it. Stated
+   as settled, because their profile seldom says and the ordinary reading of
+   such a scene is the wrong one for them. #}
+{% if exists("npc_sharing") and npc_sharing > 0 %}
+
+**HOW {{ npc_name }} TAKES {{ player.name }} HAVING OTHERS.** This is settled about them, and it outranks how most people would take it.
+{% if npc_sharing == 1 %}
+It does not trouble them. {{ player.name }} wanting, courting, bedding or marrying someone else takes nothing away, even in front of them, and is no loss of any size by itself.
+{% else if npc_sharing == 2 %}
+They are comfortable sharing {{ player.name }}. Someone else being wanted, courted, bedded or married, even in front of them, can be a pang and is no more than that.
+{% else if npc_sharing == 3 %}
+They expect to be the only one, as most people do, unless the two of them agreed otherwise. Others they already knew of when they came this far are not news to them.
+{% else if npc_sharing == 4 %}
+They need to be the only one. Someone else is hard for them every time, and harder done in front of them, though others they already knew of are not news.
+{% else %}
+They could not share {{ player.name }} at all, and it would be no small thing to them to learn they had to.
+{% endif %}
+{% if npc_sharing <= 2 %}
+What still costs in full is how it was done: being lied to about it, a promise to them broken, being humiliated, cast aside or treated cruelly over it.
+{% endif %}
+{% endif %}
 
 An answer that ends a relationship needs the evidence in front of you. If you cannot find the act, or cannot tell whether they know, the answer is the smaller one or nothing - never the largest by default.
 
@@ -106,6 +132,45 @@ WHAT WAS SAID - between {{ npc_name }} and {{ player.name }}, most recent last
 Nothing has passed between them recently.
 {% endif %}
 
+{# THE SAME RECORD AS THE FIRST CALL (2.8, wpm149). These two were missing
+   here, so an act the first call quoted from them could not be found: Bryling
+   and Sybille's kiss came from WHAT HAPPENED, and Kayla's quote was something
+   overheard. NONE now costs nothing, so a real act has to be findable. Keep
+   both blocks the same as snrom_talk_assess's. #}
+{% set overheard = [] %}
+{% for ev in events %}
+{% if existsIn(ev.data, "dialogue") and existsIn(ev.data, "listener") and ev.data.listener != "" and ev.data.listener != npc_name %}
+{% if (ev.type == "dialogue" and existsIn(ev.data, "speaker") and ev.data.speaker == player.name) or ev.type == "dialogue_player_text" or ev.type == "dialogue_player_stt" %}
+{% set overheard = append(overheard, ev) %}
+{% endif %}
+{% endif %}
+{% endfor %}
+{% if length(overheard) > 0 %}
+WHAT THEY OVERHEARD — what {{ player.name }} said to someone else while {{ npc_name }} was there. It was not said to them
+{% for ev in overheard %}
+[{{ ev.gameTimeStr }}] {{ player.name }}, to {{ ev.data.listener }}: {{ ev.data.dialogue }}
+{% endfor %}
+{% endif %}
+
+{% set happened = [] %}
+{% for ev in events %}
+{% if ev.type == "arrest_ordered" or ev.type == "order_arrest_failed" or ev.type == "arrest_failed" or ev.type == "kidnap_failed" or ev.type == "kidnapped" or ev.type == "restrain_failed" or ev.type == "restrained" or ev.type == "brawl_challenged" or ev.type == "brawl_accepted" or ev.type == "brawl_declined" or ev.type == "brawl_ended" or ev.type == "sdb_slapped" or ev.type == "sdb_spanked" or ev.type == "baka_forced" or ev.type == "baka_execution" or ev.type == "baka_defeat" or ev.type == "baka_intimate" or ev.type == "follower_left_voluntarily" or ev.type == "death" %}
+{% if ev.originatingActor == player.UUID or ev.targetActor == player.UUID %}
+{% set happened = append(happened, ev) %}
+{% endif %}
+{% endif %}
+{% endfor %}
+{% if length(happened) > 0 %}
+WHAT HAPPENED — what {{ player.name }} did or had done, where {{ npc_name }} was part of it or there to see it
+{% for ev in happened %}
+{% if ev.type == "death" %}
+[{{ ev.gameTimeStr }}] {{ default(ev.data.killer, "Someone") }} killed {{ default(ev.data.victim, "someone") }}.
+{% else %}
+[{{ ev.gameTimeStr }}] {{ ev.data }}
+{% endif %}
+{% endfor %}
+{% endif %}
+
 {% set mem = get_relevant_memories(npc_uuid, 4) %}
 {% if mem and length(mem) > 0 %}
 WHAT THEY KEPT - things they have held onto
@@ -131,5 +196,8 @@ How it was read: {{ harm_what }}
 Answer in exactly this form and nothing else:
 
 NAME: {{ npc_name }}
-VERDICT: <BETRAYAL|WOUND|NONE>   <- `BETRAYAL` only if all three questions hold. `WOUND` if it happened and they know, and it was a serious wrong but not a betrayal to them. `NONE` if it is not in the record, was not {{ player.name }}'s act against them, or they do not know.
+VERDICT: <BETRAYAL|WOUND|NONE>   <- `BETRAYAL` only if all three questions hold. `WOUND` if it happened and they know, and it was a serious wrong but not a betrayal to them. `NONE` if it is not in the record, was not {{ player.name }}'s doing, or they do not know.
+{% if exists("npc_sharing") and (npc_sharing == 1 or npc_sharing == 2) %}
+OTHERS_ONLY: <YES|NO>   <- YES if all it was about is that {{ player.name }} was close to someone else. NO if a lie, a broken promise, cruelty or neglect had a part in it.
+{% endif %}
 WHY: <one sentence: which question decided it, and what in the record shows it>

@@ -1,0 +1,45 @@
+# 2.8, walking side by side (docs: STANDALONE_PLAN_2.8.md, feature 3). Whoever
+# asked, the other has said yes. Romantic or only companionable is theirs to
+# show in what they say; nothing here asks which. Without a 1.4 category, as
+# RomanceBeginSpark: a walk with a friend or a child is no part of Romance.
+# SNRom_Bridge checks again as it begins (Walk.h, WhyNot).
+
+name: WalkTogether
+# SkyrimNet 1.5 reads these (Actions v2). 1.4 passes over them and reads the
+# description instead, before the reply.
+version: 2
+label: walk side by side
+summary: "You and {{ player.name }} have just agreed to take a walk together, and set off now, side by side."
+category: movement
+risk: normal
+description: |
+  Set off on a walk with {{ player.name }} now, side by side: a stroll to talk, to look about, or only to be together. You walk beside them, wherever they wander, until one of you has had enough.
+
+  USE WHEN it is agreed between you: {{ player.name }} asked you to walk with them and your reply says yes, or you asked them and they have just said yes.
+
+  DO NOT USE when you have only suggested it and they have not answered yet; when you turn it down or put it off; to follow or travel with them as a companion; or to take them to a certain place.
+
+questEditorId: SNRom_Quest
+scriptName: SNRom_Bridge
+executionFunctionName: WalkTogether
+
+parameterMapping:
+  - type: speaker
+    name: akActor
+    description: you, the one walking beside them
+
+eligibilityRules:
+  # native/src/May.cpp: a bond that is not a bad one, or the player's own
+  # child; near; no fight, scene, wedding or other walk. It answers "yes" or
+  # "no", never true or false (wpm117).
+  - conditions:
+      - decoratorName: "snrom_may"
+        arguments: ["currentActor", "WalkTogether"]
+        comparisonOperator: "=="
+        expectedValue: "yes"
+    logicalOperator: "AND"
+    required: true
+
+# No eventString: SNRom_Bridge writes the event, and only when a walk has begun.
+enabled: true
+defaultPriority: 5

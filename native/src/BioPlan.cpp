@@ -218,7 +218,8 @@ namespace SNRom::BioPlan {
         std::int32_t excl = a_state[kExclusivity];
 
         // ---- the player's blocks set the traits (EnforceBlockAnswers) ----
-        if (flags & kEnforce) {
+        // Not for a child, who holds none of them (2.8, KeepChildrenOut).
+        if ((flags & kEnforce) && !(a_actor && a_actor->IsChild())) {
             for (std::size_t c = 0; c < kLimits; ++c) {
                 if (mine[c] || cats[c].answer == -2) {
                     continue;

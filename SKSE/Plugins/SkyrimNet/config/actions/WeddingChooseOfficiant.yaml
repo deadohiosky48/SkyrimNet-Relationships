@@ -9,10 +9,20 @@
 
 customCategory: wedding
 name: WeddingChooseOfficiant
+# SkyrimNet 1.5 reads these (Actions v2). 1.4 passes over them and reads the
+# rest: customCategory, and the description before the reply, not after it.
+version: 2
+label: choose the officiant
+summary: "Who will marry the couple is chosen in this exchange: a priest, a priestess or a jarl."
+category: relationships
+risk: normal
+minConfidence: 0
 description: |
   Who will marry {{ player.name }} and the one they are engaged to is chosen: any priest or priestess in Skyrim, or the jarl of any hold. A jarl is chosen by their hold, and whoever holds it on the day comes. As the planner hired for it, you send word and arrange it, and they will come to the wedding on the day.
 
   USE when they have chosen, in this conversation.
+
+  Settling it now is the whole of this action: that the wedding itself is still to come does not matter.
 
 questEditorId: SNRom_Quest
 scriptName: SNRom_Bridge
@@ -24,11 +34,15 @@ parameterMapping:
     description: you
   - type: dynamic
     name: asFor
+    slot: betrothed
+    kind: text
     description: "the name of the one {{ player.name }} is to marry, when you are not them yourself; empty if you are"
     optional: true
     default: ""
   - type: dynamic
     name: asOfficiant
+    slot: officiant
+    kind: text
     description: "the name of the priest or priestess chosen, e.g. 'Maramal'; for a jarl, the hold, e.g. 'the Jarl of Whiterun'"
 
 eligibilityRules:
@@ -53,7 +67,8 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
 
-eventString: "{{ actor.name }} and {{ player.name }} chose who will marry them."
+# No eventString: it is written whether or not anything is recorded, so
+# SNRom_Bridge writes the event, once something is.
 isShortLived: true
 
 enabled: true

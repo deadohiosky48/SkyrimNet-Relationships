@@ -266,6 +266,21 @@
     head.appendChild(close);
     this.root.appendChild(head);
 
+    // A WALK SIDE BY SIDE (2.8), on every tab while it lasts: saying so ends
+    // one, and this does when talk does not.
+    if (b.walking) {
+      var walk = A.byOp("EndWalk");
+      var strip = el("div", "walk-strip act-row");
+      strip.appendChild(el("span", "act-help", walk.help));
+      var wbtn = el("button", "btn", walk.label);
+      wbtn.type = "button";
+      wbtn.setAttribute("data-op", walk.op);
+      if (busy && busy[walk.op]) { wbtn.className += " is-busy"; wbtn.setAttribute("aria-busy", "true"); }
+      wbtn.addEventListener("click", function () { self.onAction(walk, b, [], wbtn); });
+      strip.appendChild(wbtn);
+      this.root.appendChild(strip);
+    }
+
     // THE CARD'S TABS (2.7, the author's choice): who they are and what the
     // bond is; what the player can do; and, with the developer view on, the
     // repairs and the tools, apart, so nothing on the first two is for
@@ -516,7 +531,11 @@
       d.appendChild(el("span", "v", v));
       traits.appendChild(d);
     }
-    if (b.state !== "foreclosed") {
+    // A child holds no character (2.8), and defaults would read as one.
+    var noTraits = tr.child && !tr.authored;
+    if (noTraits) {
+      ch.appendChild(el("p", "trait-note", UI.t("trait.child", "A child. Their character is written once they are grown.")));
+    } else if (b.state !== "foreclosed") {
       box(UI.t("trait.intimacy", "Intimacy"), L.INTIMACY[tr.intimacy]);
       box(UI.t("trait.ardor", "Ardor"), UI.t("trait.ardor.value", "{0} ({1} of 4)", L.ARDOR[tr.ardor], tr.ardor));
       box(UI.t("trait.exclusivity", "Exclusivity"), UI.t("trait.exclusivity.value", "{0} ({1} of 100)", L.exclusivityWord(tr.exclusivity), tr.exclusivity));
@@ -525,8 +544,8 @@
     } else {
       box(UI.t("trait.ardor", "Ardor"), UI.t("trait.ardor.value", "{0} ({1} of 4)", L.ARDOR[tr.ardor], tr.ardor));
     }
-    ch.appendChild(traits);
-    if (!tr.authored) ch.appendChild(el("p", "trait-note", UI.t("trait.notAuthored", "Not authored yet. These are defaults until their character is written.")));
+    if (!noTraits) ch.appendChild(traits);
+    if (!tr.authored && !noTraits) ch.appendChild(el("p", "trait-note", UI.t("trait.notAuthored", "Not authored yet. These are defaults until their character is written.")));
     // "Calls you" is prose.address (decided 2026-09-30): the label changes,
     // the data does not. Its hint says what the line is, since unlike Why and
     // Limit it is not authored but kept: the talk assessment owns it, and
@@ -565,6 +584,11 @@
         jd.appendChild(el("span", "kv-sub", t("detail.joined.estimated", "They joined before join dates were kept: the earliest day anything remembers of them.")));
       }
       kv(dl3, t("detail.joined", "Joined"), jd);
+    }
+    // THE LAST MOMENT TOGETHER (2.8, Together.h). A date, never a meter: how
+    // they feel about it is theirs to show.
+    if (typeof b.lastTogether === "number") {
+      kv(dl3, t("detail.lastTogether", "Last time together"), L.daysAgo(b.lastTogether, snap.generatedAt));
     }
     kv(dl3, t("detail.enrolled", "Enrolled"), L.ENROLLED_BY[b.enrollment.by]);
     // WHY THEY COUNT AS FOLLOWING (2.7), developer view only: the signal

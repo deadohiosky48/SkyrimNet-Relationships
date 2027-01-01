@@ -200,6 +200,7 @@ namespace SNRom::Model {
         bool         nearby = false;
         std::int32_t commitment = 0;
         std::int32_t applicability = 0;
+        bool         child = false;
     };
 
     class ReadModel {

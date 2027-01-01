@@ -117,6 +117,18 @@
       confirm: null
     },
     {
+      // 2.8: shown on the card itself while they walk with the player
+      // (detail.js), never among the actions.
+      op: "EndWalk",
+      scope: "walk",
+      calls: "SNRom_Bridge.EndWalkByHand(Actor)",
+      label: t("action.endWalk.label", "End the walk"),
+      help: t("action.endWalk.help", "Walking side by side with you."),
+      needs: null,
+      needsNearby: false,
+      confirm: null
+    },
+    {
       op: "ClearAddress",
       scope: "bond",
       calls: "SNRom_Bridge.ClearAddress(Actor)",

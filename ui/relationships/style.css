@@ -439,6 +439,8 @@ h1.brand { margin: 0; font: inherit; }
 .detail-scroll { flex: 1 1 auto; overflow-y: auto; padding: 0.25rem 1.25rem 1.25rem; }
 /* THE CARD'S TABS (2.7): About them, Actions, and Developer with the
    developer view on (detail.js). theme.css's tabs, under the head. */
+/* A walk side by side, over the tabs while it lasts (2.8). */
+.walk-strip { flex: 0 0 auto; padding: var(--space-2) var(--space-5); border-bottom: 1px solid var(--line); background: var(--accent-soft); }
 .card-tabs { padding: var(--space-2) var(--space-5) 0; border-bottom: 1px solid var(--line); }
 .card-tabs .tab { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
 .card-tabs .tab-dev { color: var(--danger); }

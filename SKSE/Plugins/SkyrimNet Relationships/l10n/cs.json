@@ -26,6 +26,7 @@
   "act.notFollowing": "{0} s tebou necestuje.",
   "act.notMarried": "Podle záznamu Relationships s tebou {0} není v manželství.",
   "act.notNear": "{0} není poblíž.",
+  "act.notWalking": "Teď se s tebou neprochází: {0}.",
   "act.replaceBlocks": "Z {1} odebráno bio bloků: {0}. Povaha se píše znovu a nové bloky přijdou s odpovědí.",
   "act.replaceLeft": "Pořád přidělené, odeber je v SeverActions, pokud je nechceš: {0}.",
   "act.replaceNoBlocks": "Povaha {0} se píše znovu. Bio bloky se v této hře nespravují, takže se nic nenahradilo.",
@@ -36,6 +37,7 @@
   "act.undo.done": "Vráceno. {0} má {1} bodů, jako by se to nikdy nestalo.",
   "act.undo.gone": "Ta změna už v historii postavy {0} není tak, jak byla zobrazena. Otevři znovu panel a zkus to ještě jednou.",
   "act.undo.needsDll": "Vrácení změny vyžaduje DLL Relationships ze stejné verze.",
+  "act.walkEnded": "Procházka skončila: {0}.",
   "act.write": "Zapsat",
   "action.adoptLegacyStore.confirm": "Tato hra převezme hlavní úložiště. Pokud ho vlastní jiná hra, dostane při příštím načtení vlastní.",
   "action.adoptLegacyStore.help": "Vrátí tuto hru na původní úložiště a převezme ho. Ruší akci výše.",
@@ -61,6 +63,8 @@
   "action.elsewhere.label": "Ponechat manželství jejich vlastnímu modu",
   "action.elsewhere.labelOff": "Nechat jejich manželství na Relationships",
   "action.elsewhere.needs": "Nic: funguje, ať jsou kdekoli.",
+  "action.endWalk.help": "Jde po tvém boku.",
+  "action.endWalk.label": "Ukončit procházku",
   "action.enrollActor.help": "Začne pouto s tím, na koho ses díval při otevření, ať tě následuje, nebo ne. Povaha se napíše a minulost přečte během několika minut.",
   "action.enrollActor.label": "Zapsat",
   "action.enrollActor.needs": "Byl v tvém zaměřovači, když jsi otevřel panel.",
@@ -441,6 +445,7 @@
   "detail.joined.real": "{0} na tvých hodinách",
   "detail.joined.unknown": "Z doby před ukládáním dat",
   "detail.lastFollowing": "Naposledy tě následoval",
+  "detail.lastTogether": "Naposledy spolu",
   "detail.marasRuns": "MARAS vede manželství, dokud nejsou jeho sňatky převedeny. Převeď je v Opravách hry a restartuj hru: manželství pak vede Relationships a MARAS se odsune stranou, i když zůstane nainstalován. Odebrat potom MARAS je čisté zakončení.",
   "detail.marriageElsewhere": "Ponecháno jejich vlastnímu modu: Relationships nenabízí žádost, zasnoubení ani svatbu a zaznamená manželství, jakmile to udělá hra.",
   "detail.marriageSection": "Manželství",
@@ -866,6 +871,7 @@
   "trait.ardor.value": "{0} ({1} ze 4)",
   "trait.basis.inferred": "předpoklad",
   "trait.basis.unknown": "neznámo",
+  "trait.child": "Dítě. Povaha se napíše, až dospěje.",
   "trait.drawnTo": "Přitahují ho",
   "trait.exclusivity": "Výlučnost",
   "trait.exclusivity.value": "{0} ({1} ze 100)",
@@ -945,5 +951,6 @@
   "tree.you": "Ty",
   "tree.youAnd": "Ty a {0}",
   "tree.zoomIn": "Přiblížit",
-  "tree.zoomOut": "Oddálit"
+  "tree.zoomOut": "Oddálit",
+  "walk.hint": "Po tvém boku jde: {0}. Až ti to bude stačit, řekni to, nebo procházku ukonči na kartě."
 }

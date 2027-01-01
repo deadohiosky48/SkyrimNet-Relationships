@@ -14,6 +14,7 @@
 #include "Officiant.h"
 #include "RingCatalog.h"
 #include "Settings.h"
+#include "Walk.h"
 #include "WeddingPlan.h"
 
 #include <atomic>
@@ -117,6 +118,9 @@ namespace SNRom::Decorators {
 
         // SNRom_Decorators.RomanceOk.
         bool RomanceOk(std::int32_t a_formId, const Row& a_row) {
+            if (a_row.engine.child) {
+                return false;
+            }
             if (a_row.batch.kinGuard && a_row.n[Model::kPlayerKin] == 1) {
                 return false;
             }
@@ -346,6 +350,8 @@ namespace SNRom::Decorators {
                 // 0 while MARAS runs marriage (Marriage::MarasOwns): 0330 then
                 // says nothing of ours.
                 { "marriageOurs", Marriage::MarasOwns() ? 0 : 1 },
+                // 2.8: walking side by side with the player now (Walk.h).
+                { "walking", Walk::With() == static_cast<std::uint32_t>(a_formId) ? 1 : 0 },
             };
         }
 
@@ -430,6 +436,27 @@ namespace SNRom::Decorators {
     std::string PhysicalOk(std::int32_t a_formId) {
         const auto row = a_formId ? Load(a_formId) : std::nullopt;
         return row && Physical(a_formId, *row) ? "true" : "false";
+    }
+
+    std::optional<Standing> StandingOf(std::int32_t a_formId) {
+        const auto row = a_formId ? Load(a_formId) : std::nullopt;
+        if (!row) {
+            return std::nullopt;
+        }
+        const auto& n = row->n;
+        Standing    s;
+        s.tier = n[Model::kTier];
+        s.ardor = n[Model::kArdor];
+        s.stance = n[Model::kStance];
+        s.sparked = n[Model::kSparked] == 1;
+        s.ended = n[Model::kEndedAt] >= 0 && !(s.sparked && s.stance == 1);
+        s.romance = Applicability(a_formId, *row) == 0;
+        s.physical = Physical(a_formId, *row);
+        s.married = Display::MarriedToPlayer(a_formId, row->engine, row->batch);
+        s.engaged = Marriage::Engaged(a_formId);
+        s.following = *Display::FollowingBy(a_formId, row->engine, row->batch) != '\0';
+        s.child = row->engine.child;
+        return s;
     }
 
     std::string CanAcceptProposal(std::int32_t a_formId) {

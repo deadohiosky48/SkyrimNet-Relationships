@@ -36,6 +36,23 @@ namespace SNRom::Decorators {
     std::string Romance(std::int32_t a_formId);
     std::string PhysicalOk(std::int32_t a_formId);
 
+    // Where someone stands with the player (Walk.h asks), by the same rules
+    // the prompts are given. Nothing for anyone not enrolled.
+    struct Standing {
+        std::int32_t tier = 0;       // -3 to 5: Friend 2, Confidant 3, Lover 4
+        std::int32_t ardor = 2;      // 0 to 4
+        std::int32_t stance = 0;     // the player's answer to a romance: -1, 0, 1
+        bool         sparked = false;
+        bool         ended = false;     // a romance that ended and is not on again
+        bool         romance = false;   // nothing rules one out (kin, orientation)
+        bool         physical = false;  // the intimacy gate, open now
+        bool         married = false;
+        bool         engaged = false;
+        bool         following = false;
+        bool         child = false;
+    };
+    std::optional<Standing> StandingOf(std::int32_t a_formId);
+
     // 2.5, Build A: the marriage gates, "true" or "false" as their decorators
     // give them (marriage_can_accept, marriage_can_decline, marriage_engaged),
     // and what an officiant knows (get_officiant). The actions that use them

@@ -1,0 +1,158 @@
+{% if default(ask, "") == "reply" and default(actions_v2_enabled, false) and exists("eligible_actions") %}
+{# ══════════════════════════════════════════════════════════════════════════ #}
+{# Relationships - our actions, on SkyrimNet 1.5 and later (Actions v2).       #}
+{# task/ exists only there: 1.4 never prints this, and reads the same things #}
+{# from user_final_instructions/8100_relationships_actions. Change what one  #}
+{# of them says, and look at the other.                                      #}
+{#                                                                           #}
+{# ONLY WHAT A LABEL CANNOT SAY. The menu shows labels alone, and text that  #}
+{# points at an action makes a character use it when they should not, so     #}
+{# each part prints only while its action is on offer. The labels here are   #}
+{# the ones in config/actions; tools/check.ps1 compares them.                #}
+{# ══════════════════════════════════════════════════════════════════════════ #}
+{% if not is_player(npc.UUID) %}
+{% if is_plugin_loaded("SNRom_Integration.esl") or is_plugin_loaded("SNRom_Integration.esp") %}
+{% set may_plan = false %}{% set may_agree = false %}{% set may_want = false %}{% set may_refuse = false %}{% set may_consent = false %}{% set may_again = false %}{% set may_apart = false %}{% set may_hear = false %}{% set may_day = false %}{% set may_place = false %}{% set may_officiant = false %}{% set may_guests = false %}{% set may_sides = false %}{% set may_mark = false %}{% set may_ceremony = false %}{% set may_rings = false %}{% set may_outfit = false %}{% set may_stop = false %}
+{% for a in eligible_actions %}
+{% if a.name == "MarriageAgree" %}{% set may_agree = true %}
+{% elif a.name == "MarriageWantDivorce" %}{% set may_want = true %}
+{% elif a.name == "MarriageDivorceRefuse" %}{% set may_refuse = true %}
+{% elif a.name == "MarriageDivorceAgree" %}{% set may_consent = true %}
+{% elif a.name == "MarriageReconcile" %}{% set may_again = true %}
+{% elif a.name == "MarriageSeparate" %}{% set may_apart = true %}
+{% elif a.name == "DivorcePetition" %}{% set may_hear = true %}
+{% elif a.name == "WeddingSetDay" %}{% set may_day = true %}{% set may_plan = true %}
+{% elif a.name == "WeddingSetPlace" %}{% set may_place = true %}{% set may_plan = true %}
+{% elif a.name == "WeddingChooseOfficiant" %}{% set may_officiant = true %}{% set may_plan = true %}
+{% elif a.name == "WeddingGuests" %}{% set may_guests = true %}{% set may_plan = true %}
+{% elif a.name == "WeddingSides" %}{% set may_sides = true %}{% set may_plan = true %}
+{% elif a.name == "WeddingMark" %}{% set may_mark = true %}{% set may_plan = true %}
+{% elif a.name == "WeddingCeremony" %}{% set may_ceremony = true %}{% set may_plan = true %}
+{% elif a.name == "WeddingRings" %}{% set may_rings = true %}{% set may_plan = true %}
+{% elif a.name == "WalkTogetherEnd" %}{% set may_stop = true %}
+{% elif a.name == "WeddingOutfit" %}{% set may_outfit = true %}{% set may_plan = true %}
+{% endif %}
+{% endfor %}
+{% set snrom_rom = get_romance(npc.UUID) %}
+{% set snrom_planner = false %}
+{% set snrom_wp = get_wedding_planner(npc.UUID) %}
+{% if snrom_wp and default(snrom_wp.planner, 0) == 1 and existsIn(snrom_wp, "couples") %}
+{% for c in snrom_wp.couples %}{% if default(c.hired, 0) == 1 %}{% set snrom_planner = true %}{% endif %}{% endfor %}
+{% endif %}
+{% set snrom_off = get_officiant(npc.UUID) %}
+{% set snrom_step = 0 %}
+{% if snrom_off and default(snrom_off.officiant, 0) == 1 %}{% set snrom_step = default(snrom_off.ceremony, 0) %}{% endif %}
+{% if snrom_step == 0 and snrom_rom and default(snrom_rom.marriageOurs, 1) == 1 and existsIn(snrom_rom, "marriage") %}{% if default(snrom_rom.marriage.state, "none") == "engaged" %}{% set snrom_step = default(snrom_rom.marriage.ceremony, 0) %}{% endif %}{% endif %}
+{# The header only over something: a header alone says nothing. #}
+{% set headed = false %}
+{# ── A wedding under way: its step is said in 8100, now some way above ── #}
+{% if snrom_step > 0 %}
+{% if not headed %}
+## Your Bond and Your Word
+{% set headed = true %}{% endif %}
+The wedding is under way. What is yours to say now is under "The Wedding, Now" above, and it comes before anything else here.
+{% endif %}
+{# ── The wedding plan. ONLY WHAT WAS AGREED (wpm88), and one a reply ── #}
+{% if may_plan and snrom_step == 0 and (snrom_planner or get_faction_rank(npc.UUID, "SNRom_Marriage") == 1) %}
+{% if not headed %}
+## Your Bond and Your Word
+{% set headed = true %}{% endif %}
+The wedding plan changes only through an action: saying it is noted, written down or marked does not record it. If this reply settles or changes one part of the plan, end it with that part's label:
+{% if may_day %}
+- the day or the hour: `set wedding day`
+{% endif %}
+{% if may_place %}
+- the place, a named one or right where {{ player.name }} is standing: `set wedding place`
+{% endif %}
+{% if may_officiant %}
+- who marries them: `choose the officiant`
+{% endif %}
+{% if may_guests %}
+- who is invited, or no longer: `settle wedding guests`
+{% endif %}
+{% if may_sides %}
+- whose guest someone already invited is: `settle whose guests`
+{% endif %}
+{% if may_mark %}
+- someone will stand or gather here, where {{ player.name }} is standing: `mark where they stand`
+{% endif %}
+{% if may_ceremony %}
+- what the ceremony has in it: `settle the ceremony`
+{% endif %}
+{% if may_rings %}
+- a wedding ring's metal or style: `choose wedding rings`
+{% endif %}
+{% if may_outfit %}
+- what you wear now is what you will wear that day: `keep this for the wedding`
+{% endif %}
+After the `|`, put only what was settled, with the names, and nothing you will ask or do next. "Here" stays "here", never "beside" someone or "at the marked spot". For example: `<game_action>settle wedding guests | invite Orla and Senna as {{ player.name }}'s guests</game_action>`. If more than one part was settled at once, record the first and take the next up in your next reply.
+{% endif %}
+{# ── A yes to marrying, either way ── #}
+{% if may_agree and snrom_rom %}{% if existsIn(snrom_rom, "marriage") and default(snrom_rom.marriage.canAccept, 0) == 1 %}
+{% if not headed %}
+## Your Bond and Your Word
+{% set headed = true %}{% endif %}
+If in this reply you say yes to marrying {{ player.name }}, or {{ player.name }} has just said yes to you - even days after it was asked - end it with `<game_action>agree to marry</game_action>`. Without it the promise is only words.
+{% endif %}{% endif %}
+{# ── Separating and divorce. THE PLAYER'S WORDS COUNT TOO (wpm125): the
+   tag is for what they do themselves, and being asked for a divorce is
+   nothing they do. So it is said here that it records the asking. ── #}
+{% if snrom_rom %}{% if default(snrom_rom.marriageOurs, 1) == 1 and existsIn(snrom_rom, "marriage") %}{% if default(snrom_rom.marriage.elsewhere, 0) != 1 %}
+{% set snrom_ms = default(snrom_rom.marriage.state, "none") %}
+{% if snrom_ms == "married" or snrom_ms == "separated" %}
+{% if default(snrom_rom.marriage.divorce.wishedBy, "") == "" %}
+{% if may_want %}
+{% if not headed %}
+## Your Bond and Your Word
+{% set headed = true %}{% endif %}
+If {{ player.name }} has just told you they want a divorce from you - bluntly or gently, "I think we should divorce" as much as "I want a divorce" - end this reply with `<game_action>divorce asked for | {{ player.name }} asked</game_action>`, whatever you answer: refusing, furious, in tears. It records only that they asked; it agrees to nothing, and without it their asking is lost. The same if you tell them, in this reply, that you want one. Not for a quarrel, a doubt or a threat.
+{% endif %}
+{% if may_apart and snrom_ms == "married" %}
+{% if not headed %}
+## Your Bond and Your Word
+{% set headed = true %}{% endif %}
+If one of you says the two of you should live apart for now, still married, that is `separate for now`, and not a divorce.
+{% endif %}
+{% if may_again and snrom_ms == "separated" %}
+{% if not headed %}
+## Your Bond and Your Word
+{% set headed = true %}{% endif %}
+If you both agree to try again, end this reply with `<game_action>try again together</game_action>`.
+{% endif %}
+{% elif may_refuse or may_consent or may_again %}
+{% if not headed %}
+## Your Bond and Your Word
+{% set headed = true %}{% endif %}
+A divorce has been asked for between you and {{ player.name }}. If this reply answers it, or {{ player.name }} has just answered it, end with the one that fits: {% if may_consent %}`agree to divorce` when the other of you now wants it too; {% endif %}{% if may_refuse %}`refuse the divorce` when the other of you will not have it - refusing is itself the action; {% endif %}{% if may_again %}`try again together` when you both agree to stay married; {% endif %}and say who after the `|`. Without it the answer is only words.
+{% endif %}
+{% endif %}
+{% endif %}{% endif %}{% endif %}
+{# ── A walk they are on (2.8). Setting off needs no words here: its label
+   says it. Here and not in 8100, so that a child of theirs hears it too.
+   The ending spelled out (wpm155): a thank-you ended nothing, and "let's end
+   our walk, I'll get a bottle" fetched the wine, for a reply carries one
+   action. Replayed on both; rewordings did worse, so replay any change. ── #}
+{% if may_stop %}
+{% if not headed %}
+## Your Bond and Your Word
+{% set headed = true %}{% endif %}
+You are out walking side by side with {{ player.name }}, and it goes on while you talk. When one of you says it is enough, end that reply with `<game_action>stop walking together</game_action>`. "Thank you for the walk", "let's end our walk here" and "goodbye" all say so, and then this is the action to end with, even when the same reply offers a drink, fetches something or goes inside: only one fits, and the walk comes first. Standing still to look at something or to talk is part of the walk, not the end of it.
+{% endif %}
+{# ── A petition, before a jarl or priest. HEARD NOW, RULED A MOMENT LATER;
+   ASK OR HEAR, NEVER BOTH (wpm126, wpm132): 8100 has why ── #}
+{% if may_hear and snrom_step == 0 and snrom_off %}{% if default(snrom_off.officiant, 0) == 1 and existsIn(snrom_off, "married") %}{% if length(snrom_off.married) > 0 %}
+{% if not headed %}
+## Your Bond and Your Word
+{% set headed = true %}{% endif %}
+If {{ player.name }} asks you, as one who can end a marriage, to grant them a divorce from someone else they are married to, or has just answered what you asked about it, choose one of two replies:
+- ASK FIRST, when there is something you must know and you have not asked it yet: "what did they do?", "tell me what happened". Then end with `<game_action>none</game_action>`, whatever else you say: the petition is not heard until they have answered. Ask only once; when they have answered, well or badly, hear it.
+- HEAR IT. Show what you make of it - trust, doubt, sorrow - and that you are weighing it as you speak. Your ruling is your very next words, to them, where you both stand: never put it off to later tonight, to tomorrow or to court. Ask them for nothing more, for they cannot answer before it comes. End this reply with `<game_action>hear divorce petition | from <which of {{ player.name }}'s own spouses></game_action>`.
+Never both in one reply. Either way, this reply is not the ruling: neither grant nor refuse it yet, and promise neither. If you will not hear it at all, say so, and end with `<game_action>none</game_action>`.
+{# THEIR OWN MARRIAGE ONLY (wpm157): Jora, divorcing Greta and Addvar before
+   the player, chose this action three times. Replayed on those prompts:
+   9 of 12 before, 2 of 24 with this; the player's own petition as before. #}
+All of that is for a marriage of {{ player.name }}'s own. When two other people want their marriage ended, whoever brought them to you, hear them and rule on it yourself, in your own words: that needs no action, and "hear divorce petition" is never for it.
+{% endif %}{% endif %}{% endif %}
+{% endif %}
+{% endif %}
+{% endif %}

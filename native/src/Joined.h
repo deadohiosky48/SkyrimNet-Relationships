@@ -39,6 +39,10 @@ namespace SNRom::Joined {
 
     std::optional<Record> Of(std::int32_t a_formId);
 
+    // A child grew up into another body (2.8, GrownUp.h): the day they joined
+    // goes with them. False when there was none, or a_to has their own.
+    bool Move(std::uint32_t a_from, std::uint32_t a_to);
+
     // Whole game days since they joined, by the record (an estimate counts);
     // -1 with no join date. Any thread.
     std::int32_t DaysKnown(std::int32_t a_formId);

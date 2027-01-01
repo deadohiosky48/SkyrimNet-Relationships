@@ -26,6 +26,7 @@
   "act.notFollowing": "{0} reist nicht mit dir.",
   "act.notMarried": "{0} ist laut Relationships nicht mit dir verheiratet.",
   "act.notNear": "{0} ist nicht in deiner Nähe.",
+  "act.notWalking": "{0} geht gerade nicht mit dir spazieren.",
   "act.replaceBlocks": "{0} Bio-Blöcke von {1} entfernt. Der Charakter wird neu geschrieben, neue Blöcke folgen mit der Antwort.",
   "act.replaceLeft": "Noch vorhanden, in SeverActions zu entfernen, wenn du sie loswerden willst: {0}.",
   "act.replaceNoBlocks": "Der Charakter von {0} wird neu geschrieben. Bio-Blöcke werden in diesem Spiel nicht verwaltet, daher wurde keiner ersetzt.",
@@ -36,6 +37,7 @@
   "act.undo.done": "Rückgängig gemacht. {0} steht bei {1} Punkten, als wäre es nie geschehen.",
   "act.undo.gone": "Diese Änderung steht nicht mehr so in der Geschichte von {0}, wie sie angezeigt wurde. Öffne das Dashboard erneut und versuche es noch einmal.",
   "act.undo.needsDll": "Zum Rückgängigmachen wird die Relationships-DLL derselben Version benötigt.",
+  "act.walkEnded": "Dein Spaziergang mit {0} ist vorbei.",
   "act.write": "Schreiben",
   "action.adoptLegacyStore.confirm": "Dieser Spieldurchlauf übernimmt den Hauptspeicher. Gehört er einem anderen Durchlauf, bekommt jener beim nächsten Laden einen eigenen.",
   "action.adoptLegacyStore.help": "Verbindet diesen Spieldurchlauf wieder mit dem ursprünglichen Speicher und übernimmt ihn. Macht die Aktion oben rückgängig.",
@@ -61,6 +63,8 @@
   "action.elsewhere.label": "Ehe ihrem eigenen Mod überlassen",
   "action.elsewhere.labelOff": "Relationships um ihre Ehe kümmern lassen",
   "action.elsewhere.needs": "Nichts: funktioniert, wo auch immer sie sind.",
+  "action.endWalk.help": "Geht an deiner Seite.",
+  "action.endWalk.label": "Spaziergang beenden",
   "action.enrollActor.help": "Beginnt eine Bindung mit der Person, die du beim Öffnen angesehen hast, ob sie dir folgt oder nicht. Ihr Charakter wird in den nächsten Minuten geschrieben und ihre Vorgeschichte gelesen.",
   "action.enrollActor.label": "Aufnehmen",
   "action.enrollActor.needs": "Die Person war im Fadenkreuz, als das Dashboard geöffnet wurde.",
@@ -441,6 +445,7 @@
   "detail.joined.real": "{0} nach deiner Uhr",
   "detail.joined.unknown": "Bevor Beitrittsdaten gespeichert wurden",
   "detail.lastFollowing": "Zuletzt gefolgt",
+  "detail.lastTogether": "Zuletzt zusammen",
   "detail.marasRuns": "MARAS führt die Ehen, bis seine Ehen übernommen sind. Übernimm sie unter Reparaturen am Spielstand und starte das Spiel neu: Dann führt Relationships die Ehen, und MARAS wird beiseitegestellt, auch wenn es installiert bleibt. MARAS danach zu entfernen ist der saubere Abschluss.",
   "detail.marriageElsewhere": "Ihrem eigenen Mod überlassen: Relationships bietet keinen Antrag, keine Verlobung und keine Hochzeit an und verzeichnet die Ehe, sobald das Spiel es tut.",
   "detail.marriageSection": "Ehe",
@@ -866,6 +871,7 @@
   "trait.ardor.value": "{0} ({1} von 4)",
   "trait.basis.inferred": "vermutet",
   "trait.basis.unknown": "unbekannt",
+  "trait.child": "Ein Kind. Der Charakter wird geschrieben, sobald es erwachsen ist.",
   "trait.drawnTo": "Hingezogen zu",
   "trait.exclusivity": "Ausschließlichkeit",
   "trait.exclusivity.value": "{0} ({1} von 100)",
@@ -945,5 +951,6 @@
   "tree.you": "Du",
   "tree.youAnd": "Du und {0}",
   "tree.zoomIn": "Vergrößern",
-  "tree.zoomOut": "Verkleinern"
+  "tree.zoomOut": "Verkleinern",
+  "walk.hint": "{0} geht neben dir. Wenn es dir reicht, sag es, oder beende den Spaziergang auf der Karte."
 }

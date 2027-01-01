@@ -60,7 +60,7 @@ namespace SNRom::Notices {
         RE::TESFaction* g_sexlab = nullptr;
 
         // Why the player cannot see a notice now, or null when they can.
-        const char* WhyNotNow() {
+        const char* WhyNotYet() {
             // Not const: CommonLib declares these two queries non-const.
             auto* ui = RE::UI::GetSingleton();
             if (!ui) {
@@ -96,7 +96,7 @@ namespace SNRom::Notices {
         // than piled on one another.
         void ShowOne() {
             g_checkQueued = false;
-            const char* why = WhyNotNow();
+            const char* why = WhyNotYet();
             Notice      notice;
             {
                 const std::scoped_lock lock{ g_lock };
@@ -154,9 +154,43 @@ namespace SNRom::Notices {
         }
     }
 
+    const char* WhyNotNow() {
+        return WhyNotYet();
+    }
+
+    bool InScene(const RE::Actor* a_actor) {
+        return a_actor && ((g_ostim && a_actor->IsInFaction(g_ostim)) || (g_sexlab && a_actor->IsInFaction(g_sexlab)));
+    }
+
     bool PlayerInScene() {
         const auto* player = RE::PlayerCharacter::GetSingleton();
         return player && ((g_ostim && player->IsInFaction(g_ostim)) || (g_sexlab && player->IsInFaction(g_sexlab)));
+    }
+
+    std::vector<std::uint32_t> InSceneWithPlayer() {
+        std::vector<std::uint32_t> out;
+        const auto*                player = RE::PlayerCharacter::GetSingleton();
+        auto*                      lists = RE::ProcessLists::GetSingleton();
+        if (!player || !lists) {
+            return out;
+        }
+        // Everyone in one scene is posed around one spot.
+        constexpr float kSameScene = 400.0f;
+        const auto      here = player->GetPosition();
+        for (auto* faction : { g_ostim, g_sexlab }) {
+            if (!faction || !player->IsInFaction(faction)) {
+                continue;
+            }
+            for (auto& handle : lists->highActorHandles) {
+                const auto ptr = handle.get();
+                const auto* actor = ptr.get();
+                if (actor && actor != player && actor->Is3DLoaded() && actor->IsInFaction(faction) &&
+                    actor->GetPosition().GetDistance(here) <= kSameScene) {
+                    out.push_back(actor->GetFormID());
+                }
+            }
+        }
+        return out;
     }
 
     void Start() {

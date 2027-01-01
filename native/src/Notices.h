@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
+#include <vector>
 
 // THE ANNOUNCEMENT OF A TIER CHANGE, HELD UNTIL THE PLAYER CAN SEE IT. The
 // author's rule (2026-10-01, design question 4): a bond's tier change, up or
@@ -35,4 +37,17 @@ namespace SNRom::Notices {
     // The player is in an OStim or SexLab scene (their scene factions).
     // Main thread. Also asked by the crosshair hotkeys (Hotkey.cpp).
     bool PlayerInScene();
+
+    // Why this is no time to show or start anything (paused, loading, in
+    // dialogue, in combat, in a scene), or null. Main thread.
+    const char* WhyNotNow();
+
+    // This person is in an OStim or SexLab scene. Main thread.
+    bool InScene(const RE::Actor* a_actor);
+
+    // WHO ELSE IS IN IT (2.8, F2), by reference: everyone loaded, in the same
+    // framework's faction, and beside the player. The distance keeps out a
+    // scene of other people's going on nearby. Empty when the player is in no
+    // scene. Main thread.
+    std::vector<std::uint32_t> InSceneWithPlayer();
 }

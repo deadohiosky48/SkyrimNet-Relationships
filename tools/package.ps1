@@ -48,6 +48,10 @@ if (-not $Version) {
     $Version = $m.Groups[1].Value
 }
 
+# A number setting the player could not put back to its default does not ship.
+$badRanges = @(& (Join-Path $PSScriptRoot 'manifest-ranges.ps1') -Manifest $manifestPath)
+if ($badRanges) { throw "Settings that cannot be reset:`n  $($badRanges -join "`n  ")" }
+
 $stage = Join-Path $env:TEMP ("snrom_pkg_" + [guid]::NewGuid().ToString('N').Substring(0,8))
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 

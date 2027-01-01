@@ -68,7 +68,18 @@ namespace SNRom::Natives {
     //      sent the dead tracked followers (2.7, wpm123)
     //  46  DaysKnown, ShareWaitDays: how long they have known the player, and
     //      the wait before someone possessive can be brought round (wpm124)
-    inline constexpr std::int32_t kVersion = 46;
+    //  47  TogetherNote; UpbringingTick; WalkHold, WalkWatch (2.8, wpm134)
+    //  48  AlreadyWeighed: what talk was lately paid for (2.8, wpm144)
+    //  49  SameMoment, JoinMoment: one moment counts once (2.8, wpm145)
+    //  50  NaturalLeaning: exclusivity drawn where nothing says (Leaning.h);
+    //      ChildrenAmong (2.8, wpm148)
+    //  51  QuestionWaits: no question of ours in the middle of a story
+    //      IntelEngine is telling (2.8, wpm151)
+    //  52  WalkWhyNot: walking side by side, agreed in play; the test builds'
+    //      own natives are gone (2.8, wpm153)
+    //  53  DivorceSpouseNamed: whose marriage a petition is about, never
+    //      guessed from a name that is no spouse's (2.8, wpm157)
+    inline constexpr std::int32_t kVersion = 53;
 
     // Registers the natives declared in src/scripts/SNRom_Native.psc.
     void Register(const SKSE::PapyrusInterface* a_papyrus);

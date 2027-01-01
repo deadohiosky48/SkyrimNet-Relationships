@@ -273,7 +273,7 @@ EXCLUSIVITY - what they ask OF {{ player.name }} about other partners. This is t
 
 - `UNTROUBLED` - content for {{ player.name }} to have other partners; it genuinely does not trouble them
 - `ACCEPTING` - would rather be the only one, but has accepted that they are not, and does not hold it against them
-- `CONVENTIONAL` - expects to be the only one, the way most people do
+- `CONVENTIONAL` - expects to be the only one; another partner would hurt, and would have to be settled between them
 - `POSSESSIVE` - asks to be the only one, and a rival would be a real injury
 - `CONSUMING` - cannot share at all; another partner would end it
 
@@ -282,6 +282,30 @@ It reduces to one question: does it trouble them that {{ player.name }} has, or 
 Someone wholly devoted to {{ player.name }}, who intends to have no one else themselves, may still be `UNTROUBLED` or `ACCEPTING`. Their own fidelity is not a demand on anybody. Someone who has long known that {{ player.name }} has other partners and is at peace with it is `ACCEPTING` or `UNTROUBLED`, however much they love them.
 
 WANTING TO BELONG IS NOT THE SAME AS WANTING TO OWN, and the two are easy to read as one. Wanting to be wholly {{ player.name }}'s - to be claimed, kept, or owned by them, gladly and completely - says nothing whatever about whether anyone else may be theirs too. Someone who asks to be his entirely and asks nothing back is `UNTROUBLED`. Devotion, surrender, worship and a wish to be possessed are answers to ARDOR and WHY. They are never answers to this.
+
+{# THE BASIS, AND WHERE IT IS UNKNOWN, A DRAW (2.8). Asked about one person at a
+   time with nothing to go on, the model gave the likeliest single answer each
+   time: 124 of 146 strangers CONVENTIONAL, CONSUMING never once in 615. This
+   prompt also named CONVENTIONAL as the ordinary answer in four places. Now it
+   says whether anything establishes it, as it does for orientation, and when
+   nothing does the DLL's draw for this person stands (native/src/Leaning.h).
+   Papyrus applies the draw on UNKNOWN whatever is written here (ApplyCharacter);
+   it is given so that WHY, LIMIT and the blocks agree with it. #}
+{% set natural = "CONVENTIONAL" %}
+{% if exists("natural_excl") %}
+{% if natural_excl == 0 %}{% set natural = "UNTROUBLED" %}{% endif %}
+{% if natural_excl == 1 %}{% set natural = "ACCEPTING" %}{% endif %}
+{% if natural_excl == 3 %}{% set natural = "POSSESSIVE" %}{% endif %}
+{% if natural_excl == 4 %}{% set natural = "CONSUMING" %}{% endif %}
+{% endif %}
+EXCLUSIVITY_BASIS - how much you actually know about that. Settle this before the answer itself:
+- `STATED` - the material above shows what they ask of a partner about others: they said it, they have lived it, or it was deliberately established.
+- `IMPLIED` - something particular to them, in the material above, points one way on exactly this question.
+- `UNKNOWN` - nothing above bears on it. **This is the ordinary basis.** What most people would expect is not evidence about {{ npc_name }}, and neither is being devoted, passionate, loyal, proud, guarded or old-fashioned about other things.
+
+When the basis is `STATED` or `IMPLIED`, the material decides `EXCLUSIVITY` and nothing else does.
+
+When it is `UNKNOWN`, do not guess. People differ in this by nature, and {{ npc_name }}'s nature is `{{ natural }}`: write that, and let WHY, LIMIT and every block you choose sit easily beside it. It is only what is true of them where nothing else speaks - never a reason to call the basis anything but `UNKNOWN`.
 
 LIMIT - one line this person does not cross, whatever they feel and however much they are pressed.
 
@@ -318,13 +342,13 @@ Judge these from who this person actually is, reading the material above. The fo
 
 **THE RESTRICTIVE ANSWERS REQUIRE EVIDENCE. Absence of evidence is not one.**
 
-`NEVER`, `RESERVED`, `UNTROUBLED` and `CONSUMING` are claims about who they ARE, not about what you could not find. Most profiles say nothing at all about someone's private life — that is normal, and it does not mean the answer is no.
+`NEVER` and `RESERVED` are claims about who they ARE, not about what you could not find. Most profiles say nothing at all about someone's private life — that is normal, and it does not mean the answer is no.
 
 - Answer `NEVER` only if the material establishes they are genuinely not interested in sex with anyone. Not because it never comes up.
 - Answer `RESERVED` only if they are actually described as guarded or undemonstrative. Not because you were not told how they express themselves.
-- Answer `CONSUMING` or `UNTROUBLED` only if the material establishes it. BOTH ends of that axis are strong claims - one that they could never share, one that they genuinely would not mind. Being told nothing about it makes them `CONVENTIONAL`, not either extreme.
+- Answer `CONSUMING` or `UNTROUBLED` only if the material establishes it, or the basis is `UNKNOWN` and that is their nature. Both are strong claims - one that they could never share, one that they genuinely would not mind.
 
-If the material is thin, answer with what is ordinary for a person like them — most people are somewhere in the middle on all of these. A wrong restrictive answer is not neutral: it permanently forecloses parts of their story, and unlike a wrong permissive one, nothing in play can ever open it back up.
+If the material is thin, answer `INTIMACY` and `ARDOR` with what is ordinary for a person like them — most people are somewhere in the middle on those two. A wrong restrictive answer is not neutral: it permanently forecloses parts of their story, and unlike a wrong permissive one, nothing in play can ever open it back up.
 
 {# OTHER BLOCKS (2.2, SeverActions Bio API v4). The author, 2026-10-11: the
    model may choose from the library's other keyed blocks too. other_blocks is
@@ -369,7 +393,8 @@ SEXUAL_ORIENTATION: <ATTRACTED_TO_MEN|ATTRACTED_TO_WOMEN|ATTRACTED_TO_BOTH|ATTRA
 SEXUAL_ORIENTATION_BASIS: <STATED|IMPLIED|UNKNOWN>   <- `STATED` whenever a `Drawn To:` block was applied - someone established it on purpose.
 INTIMACY: <NEVER|GUARDED|ROMANTIC|CASUAL>   <- if a `Drawn To:` block named an orientation this is not that question; this one is how much feeling must come first. Every physical signal in the blocks is evidence HERE, except how often desire comes: `Appetite:`, `Stirred By:` and `Cooled By:` blocks are not this answer. Who they sleep with and on what terms IS this answer: many partners, swinging, threesomes, no-strings sex or sex sought as a need point to CASUAL.
 ARDOR: <RESERVED|MEASURED|WARM|OPEN|INTENSE>   <- if an `Expression:` block was applied, COPY ITS ANSWER. `Measured, Shows Little`=MEASURED, `Warm but Not Effusive`=WARM, `Open About What They Feel`=OPEN, `Intense and Unmistakable`=INTENSE, `Reserved and Undemonstrative`=RESERVED. Twenty blocks about what they enjoy in bed do not change this number.
-EXCLUSIVITY: <UNTROUBLED|ACCEPTING|CONVENTIONAL|POSSESSIVE|CONSUMING>   <- if an `Attachment:` block was applied, COPY ITS ANSWER. `Untroubled by Others`=UNTROUBLED, `Accepts Others Easily`=ACCEPTING, `Expects the Usual Arrangement`=CONVENTIONAL, `Needs to Be the Only One`=POSSESSIVE, `Cannot Share at All`=CONSUMING. The block is the answer; do not read past it to the bio. With NO block applied, CONVENTIONAL is the ordinary answer and the one most people deserve - it is the societal norm, not a weak reading. CONSUMING is the rarest answer here and describes someone for whom a rival ends the relationship outright, not someone who would merely mind very much; do not reach for it because the bio is passionate.
+EXCLUSIVITY_BASIS: <STATED|IMPLIED|UNKNOWN>   <- `STATED` whenever an `Attachment:` block was applied. Otherwise `UNKNOWN` unless something above is about this very question.
+EXCLUSIVITY: <UNTROUBLED|ACCEPTING|CONVENTIONAL|POSSESSIVE|CONSUMING>   <- if an `Attachment:` block was applied, COPY ITS ANSWER. `Untroubled by Others`=UNTROUBLED, `Accepts Others Easily`=ACCEPTING, `Expects the Usual Arrangement`=CONVENTIONAL, `Needs to Be the Only One`=POSSESSIVE, `Cannot Share at All`=CONSUMING. The block is the answer; do not read past it to the bio. With no block and a basis of UNKNOWN, write their nature as given above. With STATED or IMPLIED, write what the material shows; CONSUMING is then someone for whom a rival ends the relationship outright, not someone who would merely mind very much, and a passionate bio is not a reason for it.
 WHY: <one short sentence, in third person, on what these say about them>
 LIMIT: <one short sentence, in third person, on a line they will not cross>
 LIMIT_BLOCKS: <NONE, or one or two of SECRET|TRUTH|BETWEEN|CRUELTY|OWNED|COMPETE, comma-separated>

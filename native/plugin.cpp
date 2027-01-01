@@ -19,6 +19,8 @@
 #include "src/RingCatalog.h"
 #include "src/Rings.h"
 #include "src/Settings.h"
+#include "src/Upbringing.h"
+#include "src/Walk.h"
 #include "src/WeddingPlan.h"
 
 namespace {
@@ -64,12 +66,14 @@ namespace {
             SNRom::Decorators::Register();
             SNRom::Rings::Register();
             SNRom::LoversComfort::Register();
+            SNRom::Walk::Listen();
             SNRom::Marriage::DetectMaras();
             SNRom::Officiant::MarkAll();
             SNRom::Family::Index();
             SNRom::WeddingPlan::Start();
             SNRom::Ceremony::Register();
             SNRom::PlanJudge::Register();
+            SNRom::Upbringing::Register();
             SNRom::Api::Register();
             SNRom::SAHold::Resolve();
             SNRom::RingCatalog::StockJewelers();

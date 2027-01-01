@@ -23,7 +23,7 @@ cmake_minimum_required(VERSION 3.21)
 set(VCPKG_TARGET_TRIPLET "x64-windows-static-md" CACHE STRING "")
 set(VCPKG_OVERLAY_TRIPLETS "${CMAKE_CURRENT_SOURCE_DIR}/cmake" CACHE STRING "")
 
-project(SkyrimNetRelationships VERSION 2.7.0 LANGUAGES CXX)
+project(SkyrimNetRelationships VERSION 2.8.0 LANGUAGES CXX)
 
 set(CommonLibPath "extern/CommonLibSSE-NG")
 set(CommonLibName "CommonLibSSE")
@@ -80,6 +80,7 @@ set(SOURCES
     plugin.cpp
     src/Api.cpp
     src/BioPlan.cpp
+    src/Body.cpp
     src/Cosave.cpp
     src/Dates.cpp
     src/Dashboard.cpp
@@ -88,6 +89,7 @@ set(SOURCES
     src/Display.cpp
     src/Family.cpp
     src/FactionBlock.cpp
+    src/GrownUp.cpp
     src/History.cpp
     src/Joined.cpp
     src/Hotkey.cpp
@@ -112,6 +114,11 @@ set(SOURCES
     src/PrismaHost.cpp
     src/Settings.cpp
     src/SkyrimNetLink.cpp
+    src/Stories.cpp
+    src/Together.cpp
+    src/IntelEngine.cpp
+    src/Upbringing.cpp
+    src/Walk.cpp
     src/WeddingPlan.cpp
 )
 

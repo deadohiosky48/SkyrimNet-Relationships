@@ -485,6 +485,10 @@ Function DivorceConsent(Actor akSpouse, Int aiSide, Bool abYes) Global Native
 Function DivorceReconciled(Actor akSpouse) Global Native
 {The wish, the consents and the separation forgotten; a verdict is kept.}
 Function DivorceRule(Actor akSpouse, Int aiVerdict, Int aiPetitioner, Actor akJudge, Float afWaitDays, String asReason, String asGrievance) Global Native
+Actor Function DivorceSpouseNamed(String asName, Actor akJudge) Global Native
+{VERSION 53 (2.8). The player's spouse (married or separated, never akJudge) a
+ petition names, or the only one when no name is given. None for a name that is
+ no spouse's: that is another couple's divorce.}
 String Function DivorceMayPetition(Actor akSpouse) Global Native
 {"" when a petition may be heard now, else why not.}
 Int Function DivorceConsentOf(Actor akSpouse, Int aiSide) Global Native
@@ -690,3 +694,81 @@ Int Function ShareWaitDays() Global Native
 {VERSION 46 (2.7, wpm124). How many game days someone possessive must have
  known the player before they can be brought round to sharing them. One number
  for the bond prompt and SNRom_Bridge.ShareGuard.}
+
+Function TogetherNote(Actor akActor, String asKind) Global Native
+{VERSION 47 (2.8). A moment between the player and akActor, now: what
+ the card tells. asKind is for the log. Nothing for someone neither
+ enrolled nor the player's child. What they say to each other and the scenes
+ they share are heard by the DLL itself.}
+
+Bool Function QuestionWaits(Actor akActor) Global Native
+{VERSION 51 (2.8). TRUE while akActor has a story of IntelEngine's with the
+ player, or has just come to the player with one: a question of ours would cut
+ across it. The DLL's log says why. Always FALSE without IntelEngine.}
+
+Function UpbringingTick(String asVariant, String asLanguage) Global Native
+{VERSION 47 (2.8). Housekeeping: writes up to three of whatever is due of the
+ player's children's natures and chapters (Upbringing.h), with this LLM
+ variant and in this language.}
+
+String Function AlreadyWeighed(Actor akActor) Global Native
+{VERSION 48 (2.8). What conversation has moved them in the last three game
+ days, as a JSON array of objects with what and when, for the talk judge.}
+
+Int Function SameMoment(Actor akActor, String asReason, Int aiDelta) Global Native
+{VERSION 49 (2.8). The points already given for this same moment in the last
+ few minutes, in the same direction. 0 when it is something new.}
+
+Bool Function JoinMoment(Actor akActor) Global Native
+{VERSION 49 (2.8). After the rest of such a moment was paid: the history says
+ it once, at its full value.}
+
+Int Function NaturalLeaning(Actor akActor) Global Native
+{VERSION 50 (2.8). What this person asks about other partners when nothing
+ says: 0 untroubled, 1 accepting, 2 conventional, 3 possessive, 4 cannot
+ share. Drawn once and for all: the same person always draws the same.}
+
+Actor[] Function ChildrenAmong(Form[] akPeople) Global Native
+{VERSION 50 (2.8). Those of them who are children now.}
+
+Bool Function WalkHold(Actor akActor, Bool abOn) Global Native
+{VERSION 47 (2.8). Held from SeverActions while they walk beside the player,
+ or let go. FALSE when SeverActions does not hold them (not installed, or it
+ refused).}
+
+String Function WalkWhyNot(Actor akActor) Global Native
+{VERSION 52 (2.8). Why akActor and the player could not set off on a walk
+ together now, in words for the log; empty when they could.}
+
+Function WalkWatch(Actor akActor) Global Native
+{VERSION 47 (2.8). They walk beside the player from here on: the DLL picks the
+ spot and calls WalkPlace when it changes, on a turn or past a door. Where they
+ really are is in SkyrimNetRelationships.log. None stops.}
+
+Function WalkPlace(Actor akWho, Actor akBy, Float afRight, Float afAhead, Float afTurn) Global
+{Called by the DLL (Walk.cpp). They hurry past 150 away and settle within 20.
+ afTurn is a turning speed, 0 for none: the call does not turn them to face
+ anything by itself.}
+    akWho.KeepOffsetFromActor(akBy, afRight, afAhead, 0.0, 0.0, 0.0, afTurn, 150.0, 20.0)
+EndFunction
+
+Function WalkStand(Actor akWho, Actor akBy) Global
+{Called by the DLL (Walk.cpp) when the two of them have stopped. They stay as
+ they are while the player is within 130, whichever way the player turns.}
+    akWho.KeepOffsetFromActor(akBy, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 200.0, 130.0)
+EndFunction
+
+Function WalkHead(Actor akWho, Bool abFree) Global
+{Called by the DLL (Walk.cpp). FALSE holds their head the way they are going;
+ TRUE lets it follow whatever the game has them looking at.}
+    akWho.SetHeadTracking(abFree)
+EndFunction
+
+Function WalkFree(Actor akWho) Global
+{Called by the DLL (Walk.cpp) the moment a fight begins: their own legs again.}
+    akWho.ClearKeepOffsetFromActor()
+    akWho.SetHeadTracking(True)
+    If !akWho.IsDead()
+        akWho.EvaluatePackage()
+    EndIf
+EndFunction

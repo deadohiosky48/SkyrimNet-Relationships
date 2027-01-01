@@ -51,7 +51,7 @@ The wedding rings: a man wears the wide plain band and a woman the slim set (the
    stayed on it. #}{# That a change is made only by the Wedding action is said at the end of the prompt since wpm87 (user_final_instructions/8100_relationships_actions). #} What is written here is how the plan truly stands. You gave {{ player.name }} your book, which sets out every choice; point them to it when it helps. There is no shame in moving a wedding, so long as they tell you.
 {% else %}
 
-{{ player.name }} is engaged to {{ c.betrothed }}{% if c.plan.planner != "" %}, and {{ c.plan.planner }} is planning their wedding{% endif %}. If they ask, you could plan it for them, for your fee.
+{{ player.name }} is engaged to {{ c.betrothed }}{% if default(c.plan.planner, "") != "" %}, and {{ c.plan.planner }} is planning their wedding{% endif %}. If they ask, you could plan it for them, for your fee.
 {% endif %}
 {% endfor %}
 {% endif %}

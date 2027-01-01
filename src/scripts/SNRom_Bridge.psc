@@ -570,6 +570,13 @@ Function RegisterEvents()
     RegisterForModEvent("SeverActions_BioBlockChanged", "OnSABioChanged")
     ; A held tier notice the player can now see (AnnounceTier, Notices.h).
     RegisterForModEvent("SNRom_ShowNotice", "OnShowNotice")
+    ; 2.8: a child of the player's grew up into another body (GrownUp.h).
+    RegisterForModEvent("SNRom_BondMoves", "OnBondMoves")
+    ; 2.8: a walk is over by itself (Walk.h).
+    RegisterForModEvent("SNRom_WalkOver", "OnWalkOver")
+    RegisterForModEvent("SNRom_WalkStandUp", "OnWalkStandUp")
+    RegisterForModEvent("SNRom_WalkFreeAgain", "OnWalkFreeAgain")
+    ResumeWalk()
 EndFunction
 
 ; NOTE: there is deliberately no decorator self-test. Mod-added decorators
@@ -1205,6 +1212,20 @@ Function AutoEnroll(Actor akActor)
         Return
     EndIf
 
+    ; NOT A CHILD (2.8). Talking never enrolled one; following did, and gave
+    ; them the character authoring writes, which is about love. Below the
+    ; already-enrolled branch, so a child with a bond keeps it. When they are
+    ; no longer a child, following enrolls them as it does anyone.
+    If akActor.IsChild()
+        If StorageUtil.GetIntValue(akActor, "SNRom_ChildNoted", 0) == 0
+            StorageUtil.SetIntValue(akActor, "SNRom_ChildNoted", 1)
+            Diag(LOG_INFO(), "Not enrolling " + akActor.GetDisplayName() + " - a child.")
+        EndIf
+        StorageUtil.UnsetFloatValue(akActor, "SNRom_FirstSeenFollowing")
+        StorageUtil.FormListRemove(None, PENDING_LIST(), akActor, True)
+        Return
+    EndIf
+
     ; ---- ENROLLMENT DEBOUNCE -----------------------------------------------
     ; Enrollment is PERMANENT and the only undo is UnenrollActor, which the
     ; player has to know to reach for. So an accidental follower is close to a
@@ -1333,6 +1354,9 @@ String Function EnrollByHand(Actor akActor)
     If akActor.IsCommandedActor() || !IsPerson(akActor)
         Return who + " cannot be enrolled - only people can."
     EndIf
+    If akActor.IsChild()
+        Return who + " is a child. Only adults can be enrolled."
+    EndIf
     If IsEnrolled(akActor)
         Return who + " is already enrolled."
     EndIf
@@ -1411,6 +1435,9 @@ Function MarkMoment(Actor akActor, Int aiMagnitude, String asReason, String asAc
         Diag(LOG_WARN(), "MarkMoment on unenrolled " + akActor.GetDisplayName())
         Return
     EndIf
+    If _dashNatives >= 47
+        SNRom_Native.TogetherNote(akActor, "a moment marked")
+    EndIf
 
     ; -- A MAGNITUDE OF ZERO IS A DAMAGED CALL, NOT A NEUTRAL ONE ------------
     ; SkyrimNet converts the model's parameter to an Int before it reaches us,
@@ -1464,6 +1491,26 @@ Function MarkMoment(Actor akActor, Int aiMagnitude, String asReason, String asAc
         clamped = -cap
     EndIf
     Int magnitude = ClimbRate(akActor, ScaleAward(clamped))
+    ; ONE MOMENT COUNTS ONCE (2.8), at the higher value of the two. Fanari,
+    ; 2026-12-30: the player spoke, she answered and marked it (45); the
+    ; GameMaster narrated, she answered the same words again and marked them
+    ; again (65). The action's own text asks the model not to; this is for when
+    ; it does. Something else marked a minute later still counts in full.
+    Int paid = 0
+    If _dashNatives >= 49
+        paid = SNRom_Native.SameMoment(akActor, asReason, magnitude)
+        If paid != 0
+            Int owed = magnitude - paid
+            If (paid > 0 && owed <= 0) || (paid < 0 && owed >= 0)
+                Diag(LOG_INFO(), "Moment for " + akActor.GetDisplayName() + " not counted again: " + \
+                    magnitude + " pts, and " + paid + " were given for the same thing a little while ago - " + asReason)
+                Return
+            EndIf
+            Diag(LOG_INFO(), "Moment for " + akActor.GetDisplayName() + " marked again, at " + magnitude + \
+                " pts where " + paid + " were given: the " + owed + " between them are added.")
+            magnitude = owed
+        EndIf
+    EndIf
     ; A LARGE MOMENT IS A REASON TO LOOK NOW (2.2): something big enough for
     ; the character to mark it in the conversation is big enough for the
     ; conversation check to read it before the next turn of the timer.
@@ -1478,6 +1525,9 @@ Function MarkMoment(Actor akActor, Int aiMagnitude, String asReason, String asAc
     ; EARNED: the consent gate inside ApplyDepth may withhold it.
     Int result = ApplyDepth(akActor, magnitude, asReason, True, "moment")
     If result == DEPTH_WITHHELD()
+        If paid != 0
+            SNRom_Native.JoinMoment(akActor)
+        EndIf
         Ledger(akActor, "withheld", asActivity, magnitude, 1, asReason)
         Return
     EndIf
@@ -1508,12 +1558,15 @@ Function MarkMoment(Actor akActor, Int aiMagnitude, String asReason, String asAc
     If clamped != mag
         moved = " (model asked " + mag + ", capped at " + cap + ")"
     EndIf
-    If magnitude != clamped
+    If magnitude != clamped && paid == 0
         moved = moved + " -> " + magnitude + " applied (Bond Pace: " + \
             SkyrimNetApi.GetConfigString(CFG(), "bondPace", "Normal") + ")"
     EndIf
     Diag(LOG_INFO(), "Moment for " + akActor.GetDisplayName() + ": " + \
         clamped + " pts" + moved + " - " + asReason)
+    If paid != 0
+        SNRom_Native.JoinMoment(akActor)
+    EndIf
 
     Ledger(akActor, "moment", asActivity, magnitude, 1, asReason)
 EndFunction
@@ -3772,6 +3825,19 @@ Function StoreSetText(Actor akActor, String asField, String asValue) Global
     JsonUtil.Save(StoreFile())
 EndFunction
 
+Function StoreForgetText(Actor akActor, String asField) Global
+    { StoreSetText refuses "", so that a missing answer never erases a good
+      one. This is the way to mean it. }
+    If akActor == None
+        Return
+    EndIf
+    JsonUtil.UnsetStringValue(StoreFile(), StoreKey(akActor, asField))
+    JsonUtil.Save(StoreFile())
+    If asField == "Why"
+        StorageUtil.UnsetStringValue(akActor, "SNRom_DispositionWhy")   ; StoreGetText's old location
+    EndIf
+EndFunction
+
 String Function StoreGetText(Actor akActor, String asField, String asStoreName = "", Int aiFormId = 0) Global
     { Falls back to the old StorageUtil location so NPCs authored before this
       change keep working for the rest of the current session. Their value is
@@ -3907,6 +3973,176 @@ Function ClearDisposition(Actor akActor)
     StorageUtil.SetIntValue(akActor, "SNRom_DispositionAuthored", 0)
     Diag(LOG_INFO(), "Cleared disposition for " + akActor.GetDisplayName() + \
         " - character fields unset")
+EndFunction
+
+String Function CHILD_LIST() Global
+    { Enrolled children who hold no character, until they are grown. }
+    Return "SNRom_ChildNoCharacter"
+EndFunction
+
+Function KeepChildrenOut()
+    { NO CHILD HOLDS A CHARACTER (2.8). What authoring writes - whom they are
+      drawn to, what intimacy asks of them, the blocks chosen to match - is
+      about love, and until wpm148 a child who followed the player was given
+      all of it. Romance was always refused them (RomanceApplicability), so
+      nothing came of it, but they should not hold it. Every housekeeping,
+      over whoever on the roster is a child now: their character is cleared
+      and our blocks come off. The bond and its points stay.
+
+      And the other way: someone on the list who is no longer a child, or the
+      adult a child became (OnGrownUp), has their character written. }
+    If _dashNatives < 50 || _bioApi < 0 || _bioWalkPending
+        Return                                  ; SeverActions' blocks cannot be read yet
+    EndIf
+    If StorageUtil.FormListCount(None, "SNRom_Roster") > 0
+        Actor[] kids = SNRom_Native.ChildrenAmong(StorageUtil.FormListToArray(None, "SNRom_Roster"))
+        Int i = 0
+        While kids && i < kids.Length
+            If kids[i] != None
+                ClearChildCharacter(kids[i])
+            EndIf
+            i += 1
+        EndWhile
+    EndIf
+    Int n = StorageUtil.FormListCount(None, CHILD_LIST()) - 1
+    While n >= 0
+        Actor a = StorageUtil.FormListGet(None, CHILD_LIST(), n) as Actor
+        If a == None || !a.IsChild()
+            StorageUtil.FormListRemoveAt(None, CHILD_LIST(), n)
+            If a != None && !a.IsDead() && IsEnrolled(a) && StorageUtil.GetIntValue(a, "SNRom_DispositionAuthored", 0) == 0
+                Diag(LOG_INFO(), a.GetDisplayName() + " is no longer a child - writing their character.")
+                AuthorDisposition(a)
+            EndIf
+        EndIf
+        n -= 1
+    EndWhile
+EndFunction
+
+Function ClearChildCharacter(Actor akActor)
+    { Clears what authoring wrote for a child, and takes off the blocks we
+      chose. Blocks the player put on them stay. Does nothing, and logs
+      nothing, once there is nothing left. }
+    StorageUtil.FormListAdd(None, CHILD_LIST(), akActor, False)
+    Bool written = StorageUtil.GetIntValue(akActor, "SNRom_DispositionAuthored", 0) != 0 || \
+        StorageUtil.HasIntValue(akActor, "SNRom_Orientation") || \
+        StorageUtil.HasIntValue(akActor, "SNRom_OrientationKnown") || \
+        StorageUtil.HasIntValue(akActor, "SNRom_PhysMinTier") || \
+        StorageUtil.HasIntValue(akActor, "SNRom_PhysAttrBypass") || \
+        StorageUtil.HasIntValue(akActor, "SNRom_Ardor") || \
+        StorageUtil.HasIntValue(akActor, "SNRom_Exclusivity") || \
+        StoreGetText(akActor, "Why") != "" || StoreGetText(akActor, "Limit") != ""
+    Bool blocks = False
+    If _bioApi == 1
+        Int c = 0
+        While c < 4
+            blocks = blocks || StorageUtil.GetIntValue(akActor, "SNRom_BioOurs_" + c, 0) > 0
+            c += 1
+        EndWhile
+    EndIf
+    String others = ","
+    If _bioApiVer >= 4
+        others = OthersStored(akActor, "OthersOurs")
+    EndIf
+    If !written && !blocks && others == ","
+        Return
+    EndIf
+    Int took = 0
+    If blocks
+        took = BioRun(akActor, SNRom_SABio.AssignedTitles(akActor), BIO_LIFT(), -1, "a child")
+        StorageUtil.UnsetIntValue(akActor, "SNRom_BioLiftedLimits")
+        ; What the lift did not take was no longer ours alone: not ours now.
+        Int r = 0
+        While r < 4
+            If StorageUtil.GetIntValue(akActor, "SNRom_BioOurs_" + r, 0) > 0
+                BioRecSet(akActor, r, "")
+            EndIf
+            r += 1
+        EndWhile
+    EndIf
+    If others != ","
+        String[] keys = StringUtil.Split(others, ",")
+        Int i = 0
+        While i < keys.Length
+            If keys[i] != "" && SNRom_SABio.IsAppliedKey(akActor, keys[i]) && SNRom_SABio.UnapplyKey(akActor, keys[i])
+                took += 1
+            EndIf
+            i += 1
+        EndWhile
+        OthersClear(akActor, "OthersOurs")
+        OthersClear(akActor, "OthersLifted")
+    EndIf
+    If written
+        ClearDisposition(akActor)
+        StorageUtil.UnsetIntValue(akActor, "SNRom_DriftStepsIntimacy")
+        StorageUtil.UnsetIntValue(akActor, "SNRom_DriftStepsArdor")
+        StorageUtil.UnsetIntValue(akActor, "SNRom_DriftStepsExclusivity")
+        StoreForgetText(akActor, "Why")
+        StoreForgetText(akActor, "Limit")
+    EndIf
+    StorageUtil.FormListRemove(None, "SNRom_AuthorQueue", akActor, True)
+    ApiTouch(akActor)
+    If _dashText || _dashNatives >= 14
+        PushBondText(akActor)
+        PushBond(akActor, 0)
+    EndIf
+    Diag(LOG_INFO(), akActor.GetDisplayName() + " is a child: the character written for them is cleared, and " + \
+        took + " bio blocks of ours came off. Their bond is kept, " + PointsOf(akActor) + " pts.")
+EndFunction
+
+Int Function EXCL_REDRAW_VERSION() Global
+    Return 1
+EndFunction
+
+Function RedrawStrangers()
+    { ONE-SHOT (2.8). The strangers authored before EXCLUSIVITY_BASIS existed
+      came out "expects the usual arrangement" 84 times in 100, whatever their
+      bio said or did not say (native/src/Leaning.h). Those still on that
+      answer get the one they draw - for nearly half, the same again.
+
+      ONLY WHERE NOTHING RESTS ON IT YET (the author, 2026-12-30): a Stranger,
+      never sparked, no marriage or engagement on record, not moved there by
+      drift, and no Attachment block of the player's, nor one of ours they
+      took off. Closer bonds were lived with the answer they have. }
+    If StorageUtil.GetIntValue(None, "SNRom_ExclRedraw", 0) >= EXCL_REDRAW_VERSION()
+        Return
+    EndIf
+    If _dashNatives < 50 || _bioApi < 0 || _bioWalkPending
+        Return                                  ; the player's blocks cannot be read yet
+    EndIf
+    ; Stamped before the work, as MigrateLegacyExclusivity is and for its reason.
+    StorageUtil.SetIntValue(None, "SNRom_ExclRedraw", EXCL_REDRAW_VERSION())
+    Int[] drawn = new Int[5]
+    Int looked = 0
+    Int theirs = 0
+    Int n = StorageUtil.FormListCount(None, "SNRom_Roster")
+    Int i = 0
+    While i < n
+        Actor a = StorageUtil.FormListGet(None, "SNRom_Roster", i) as Actor
+        If a != None && StorageUtil.GetIntValue(a, "SNRom_Exclusivity", -1) == 50 && \
+                StorageUtil.GetIntValue(a, "SNRom_DispositionAuthored", 0) == 1 && \
+                StorageUtil.GetIntValue(a, "SNRom_DriftStepsExclusivity", 0) == 0 && \
+                StorageUtil.GetIntValue(a, "SNRom_Sparked", 0) == 0 && \
+                TierOf(a) == 0 && !a.IsDead() && !a.IsChild() && \
+                SNRom_Native.MarriageState(a) == 0 && !IsMarriedToPlayer(a)
+            If StorageUtil.GetIntValue(a, "SNRom_BioOurs_2", 0) < 0 || BioPlayerHolds(a, BIO_ATTACHMENT())
+                theirs += 1
+            Else
+                looked += 1
+                Int at = SNRom_Native.NaturalLeaning(a)
+                drawn[at] = drawn[at] + 1
+                If at != 2
+                    StorageUtil.SetIntValue(a, "SNRom_Exclusivity", at * 25)
+                    ApiTouch(a)
+                    Diag(LOG_INFO(), "Redrawn: " + a.GetDisplayName() + " exclusivity 50 -> " + (at * 25), True)
+                    SyncOurBlocks(a, "?", "redrawn")
+                EndIf
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
+    Diag(LOG_INFO(), "Strangers on the usual arrangement redrawn: " + looked + " of " + n + " enrolled. Now untroubled " + \
+        drawn[0] + ", accepting " + drawn[1] + ", conventional " + drawn[2] + ", possessive " + drawn[3] + \
+        ", cannot share " + drawn[4] + ". Left alone for a block you chose: " + theirs + ".")
 EndFunction
 
 String Function BuildCircle(Actor akExclude)
@@ -4135,6 +4371,282 @@ Function UnenrollActor(Actor akActor)
         "assessed. Roster now " + StorageUtil.FormListCount(None, "SNRom_Roster"))
 EndFunction
 
+; ===========================================================================
+; GROWING UP KEEPS THE BOND (2.8, F3)
+; ===========================================================================
+
+Event OnBondMoves(String asEventName, String asAdult, Float afUnused, Form akSender)
+    { SNRom_BondMoves, from GrownUp.cpp: akSender is the child's body, about
+      to be deleted; asAdult the reference they are now. The DLL has moved the
+      history and the joining day; this moves what StorageUtil and the text
+      store keep, the roster and the factions.
+
+      EVERY KEY OF OURS, BY PREFIX, not a list: a list would miss the next one
+      somebody adds. Except the bio blocks' records: the blocks themselves are
+      SeverActions', kept on the old body, so "ours is on them" would be read
+      as the player having taken it off. Theirs are chosen afresh at the end. }
+    Actor kid = akSender as Actor
+    Actor grown = Game.GetFormEx(asAdult as Int) as Actor
+    If kid == None || grown == None || kid == grown
+        Diag(LOG_ERROR(), "Grown up: the bond could not be moved to " + asAdult + " - one of the two bodies is gone.")
+        Return
+    EndIf
+    Bool wasEnrolled = IsEnrolled(kid)
+    If IsEnrolled(grown)
+        Diag(LOG_WARN(), "Grown up: " + grown.GetDisplayName() + " already has a bond as an adult; the child's is left.")
+        Return
+    EndIf
+    Int moved = 0
+    Int i = 0
+    String[] names = StorageUtil.debug_AllObjIntKeys(kid)
+    While i < names.Length
+        If MovesWithThem(names[i])
+            StorageUtil.SetIntValue(grown, names[i], StorageUtil.GetIntValue(kid, names[i]))
+            moved += 1
+        EndIf
+        i += 1
+    EndWhile
+    names = StorageUtil.debug_AllObjFloatKeys(kid)
+    i = 0
+    While i < names.Length
+        If MovesWithThem(names[i])
+            StorageUtil.SetFloatValue(grown, names[i], StorageUtil.GetFloatValue(kid, names[i]))
+            moved += 1
+        EndIf
+        i += 1
+    EndWhile
+    names = StorageUtil.debug_AllObjStringKeys(kid)
+    i = 0
+    While i < names.Length
+        If MovesWithThem(names[i])
+            StorageUtil.SetStringValue(grown, names[i], StorageUtil.GetStringValue(kid, names[i]))
+            moved += 1
+        EndIf
+        i += 1
+    EndWhile
+    names = StorageUtil.debug_AllObjFormKeys(kid)
+    i = 0
+    While i < names.Length
+        If MovesWithThem(names[i])
+            StorageUtil.SetFormValue(grown, names[i], StorageUtil.GetFormValue(kid, names[i]))
+            moved += 1
+        EndIf
+        i += 1
+    EndWhile
+    Int texts = MoveText(kid, grown, "Why") + MoveText(kid, grown, "Limit") + MoveText(kid, grown, "Address") + \
+        MoveText(kid, grown, "AddressDropped") + MoveText(kid, grown, "History")
+    ; The old reference id is used again by the game one day: nothing of
+    ; theirs may be waiting under it for whoever gets it.
+    StorageUtil.ClearAllObjPrefix(kid, "SNRom_")
+    StorageUtil.FormListRemove(None, "SNRom_RecentTalkers", kid, True)
+    StorageUtil.FormListRemove(None, "SNRom_AuthorQueue", kid, True)
+    StorageUtil.FormListRemove(None, CHILD_LIST(), kid, True)
+    If StorageUtil.FormListFind(None, PENDING_LIST(), kid) >= 0
+        StorageUtil.FormListRemove(None, PENDING_LIST(), kid, True)
+        StorageUtil.FormListAdd(None, PENDING_LIST(), grown, False)
+    EndIf
+    StorageUtil.FormListRemove(None, "SNRom_Roster", kid, True)
+    SNRom_Native.DropBond(kid)
+    ApiTouch(kid)
+    If wasEnrolled
+        StorageUtil.SetIntValue(grown, "SNRom_Enrolled", 1)
+        StorageUtil.FormListAdd(None, "SNRom_Roster", grown, False)
+        JoinBondFaction(grown)
+        ApiTouch(grown)
+        If StorageUtil.GetIntValue(grown, "SNRom_DispositionAuthored", 0) != 0
+            SyncAfterAuthoring(grown, "?")
+        Else
+            ; A child holds no character. The next housekeeping writes theirs
+            ; (KeepChildrenOut), by when their bio is an adult's.
+            StorageUtil.FormListAdd(None, CHILD_LIST(), grown, False)
+        EndIf
+    EndIf
+    Diag(LOG_INFO(), "Grown up: " + grown.GetDisplayName() + " kept what was theirs: enrolled " + wasEnrolled + ", " + \
+        moved + " values and " + texts + " texts moved, " + PointsOf(grown) + " pts, " + TierName(TierOf(grown)) + \
+        ". Left on the child's body: " + StorageUtil.CountAllObjPrefix(kid, "SNRom_") + ".")
+EndEvent
+
+Bool Function MovesWithThem(String asKey) Global
+    { Ours, and not a record of a bio block SeverActions put on the old body.
+      Compared with ==, which ignores case: PapyrusUtil hands keys back in
+      lower case. }
+    Return StringUtil.Substring(asKey, 0, 6) == "SNRom_" && StringUtil.Substring(asKey, 0, 9) != "SNRom_Bio"
+EndFunction
+
+Int Function MoveText(Actor akFrom, Actor akTo, String asField) Global
+    { One field of the text store. 1 when there was something to move. }
+    String said = StoreGetText(akFrom, asField)
+    If said == ""
+        Return 0
+    EndIf
+    JsonUtil.UnsetStringValue(StoreFile(), StoreKey(akFrom, asField))
+    StoreSetText(akTo, asField, said)
+    Return 1
+EndFunction
+
+; ===========================================================================
+; WALKING SIDE BY SIDE (2.8)
+;
+; "Walk with me." Agreed in conversation, whoever asked (the actions
+; WalkTogether and WalkTogetherEnd). The DLL says whether one can begin, keeps them at the player's
+; side and ends one that can go no further (Walk.h); here it is begun, ended
+; and remembered. What kind of walk it is, is in what they say to each other.
+; ===========================================================================
+
+Actor _walking          ; kept in the save: ResumeWalk
+Float _walkSince        ; game day they set off
+
+Function WalkTogether(Actor akActor)
+    { Action WalkTogether: the two have just agreed to walk side by side. }
+    If akActor != None && _ready
+        BeginWalk(akActor, "agreed in conversation")
+    EndIf
+EndFunction
+
+Function WalkTogetherEnd(Actor akActor)
+    { Action WalkTogetherEnd: one of them said it is time to stop. }
+    If akActor != None && akActor == _walking
+        EndWalk("one of them said so", True)
+    EndIf
+EndFunction
+
+String Function EndWalkByHand(Actor akActor)
+    { The button on their card, for when talk does not end it. To both of them
+      the walk came to its end. }
+    If akActor != _walking
+        Return Tr("act.notWalking", "{0} is not walking with you now.", akActor.GetDisplayName())
+    EndIf
+    EndWalk("the button on their card", True)
+    Return Tr("act.walkEnded", "Your walk with {0} is over.", akActor.GetDisplayName())
+EndFunction
+
+Function BeginWalk(Actor akWho, String asHow)
+    { Nothing when they are walking already: the action can be picked twice. }
+    If _dashNatives < 52 || akWho == _walking
+        Return
+    EndIf
+    String why = SNRom_Native.WalkWhyNot(akWho)
+    If why != ""
+        Diag(LOG_INFO(), "Walk: not with " + akWho.GetDisplayName() + " now (" + asHow + "): " + why + ".")
+        Return
+    EndIf
+    ; Again, for the other of the two: the question above let it run.
+    If akWho == _walking
+        Return
+    EndIf
+    _walking = akWho
+    _walkSince = Utility.GetCurrentGameTime()
+    Bool held = SNRom_Native.WalkHold(akWho, True)
+    SNRom_Native.WalkWatch(akWho)
+    Actor player = Game.GetPlayer()
+    SkyrimNetApi.RegisterPersistentEvent(akWho.GetDisplayName() + " and " + player.GetDisplayName() + \
+        " set off on a walk together, side by side.", akWho, player)
+    Diag(LOG_INFO(), "Walk: " + akWho.GetDisplayName() + " beside the player (" + asHow + "); " + \
+        akWho.GetDistance(player) + " away, sit state " + akWho.GetSitState() + ", following " + IsFollowing(akWho) + \
+        ", held from SeverActions " + held + ", a child " + akWho.IsChild() + ".")
+    ; How it ends, said once in a playthrough.
+    If StorageUtil.GetIntValue(None, "SNRom_WalkHintShown", 0) == 0
+        StorageUtil.SetIntValue(None, "SNRom_WalkHintShown", 1)
+        Debug.Notification(Tr("walk.hint", "{0} walks beside you. When you have had enough, tell them, or end it on their card.", akWho.GetDisplayName()))
+    EndIf
+    If akWho.GetSitState() > 0
+        akWho.SendModEvent("SNRom_WalkStandUp")
+    EndIf
+EndFunction
+
+Event OnWalkStandUp(String asEventName, String asUnused, Float afUnused, Form akSender)
+    { SNRom_WalkStandUp, on a stack of its own: they were sitting when they
+      said yes. Given a few seconds to get up by themselves; moved to where
+      they already are, which frees them of the seat, if they have not. }
+    Actor who = akSender as Actor
+    Utility.Wait(5.0)
+    If who == None || who != _walking || who.GetSitState() == 0
+        Return
+    EndIf
+    Diag(LOG_INFO(), "Walk: " + who.GetDisplayName() + " is still sitting (" + who.GetSitState() + "), so is got up.")
+    who.MoveTo(who)
+EndEvent
+
+Event OnWalkOver(String asEventName, String asWhy, Float afTold, Form akSender)
+    { SNRom_WalkOver, from Walk.cpp, which has already let akSender go. No
+      sender: they are nowhere to be found. }
+    If _walking != None && (akSender == None || (akSender as Actor) == _walking)
+        EndWalk(asWhy, afTold > 0.0)
+    EndIf
+EndEvent
+
+Function ResumeWalk()
+    { A save made during a walk. The game keeps KeepOffsetFromActor in the save
+      and nothing of what turns them to face where they are going, which is the
+      DLL's, so unless it is taken up again they are held at the player's side
+      walking backwards (Madena, 2026-12-31). The clear alone did not take that
+      soon after a load. So the walk goes on; or, when it cannot, they are let
+      go now and once more a few seconds later. Runs after the load sweep has
+      let SeverActions have them back, so the hold is asked for again. }
+    If _walking == None
+        Return
+    EndIf
+    Actor who = _walking
+    Actor player = Game.GetPlayer()
+    If StorageUtil.GetIntValue(None, "SNRom_NativesV", 0) < 52 || who.IsDead() || !who.Is3DLoaded() || \
+        who.IsInCombat() || player.IsInCombat() || who.GetDistance(player) > 2000.0
+        EndWalk("a save was loaded, and the walk could not go on", False)
+        who.SendModEvent("SNRom_WalkFreeAgain")
+        Return
+    EndIf
+    Bool held = SNRom_Native.WalkHold(who, True)
+    SNRom_Native.WalkWatch(who)
+    Diag(LOG_INFO(), "Walk: a save was loaded; " + who.GetDisplayName() + " walks on beside the player, " + \
+        who.GetDistance(player) + " away, held from SeverActions " + held + ".")
+EndFunction
+
+Event OnWalkFreeAgain(String asEventName, String asUnused, Float afUnused, Form akSender)
+    { SNRom_WalkFreeAgain, on a stack of its own: the second release (ResumeWalk). }
+    Actor who = akSender as Actor
+    Utility.Wait(6.0)
+    If who == None || who == _walking || who.IsDead()
+        Return
+    EndIf
+    who.ClearKeepOffsetFromActor()
+    who.EvaluatePackage()
+    Diag(LOG_INFO(), "Walk: " + who.GetDisplayName() + " let go a second time.")
+EndEvent
+
+Function EndWalk(String asWhy, Bool abTold)
+    { abTold: it came to its end, which both remember. A fight or a scene
+      speaks for itself. }
+    If _walking == None
+        Return
+    EndIf
+    Actor who = _walking
+    _walking = None
+    Bool ours = StorageUtil.GetIntValue(None, "SNRom_NativesV", 0) >= 47
+    If ours
+        ; First, and a moment for a spot already on its way to land.
+        ; Counted in menus too: the dashboard may have the game paused.
+        SNRom_Native.WalkWatch(None)
+        Utility.WaitMenuMode(0.3)
+    EndIf
+    who.SetHeadTracking(True)
+    who.ClearKeepOffsetFromActor()
+    If !who.IsDead()
+        who.EvaluatePackage()
+    EndIf
+    Float walked = (Utility.GetCurrentGameTime() - _walkSince) * 24.0
+    If ours
+        SNRom_Native.WalkHold(who, False)
+        ; A quarter of a game hour or more is time spent together.
+        If walked >= 0.25
+            SNRom_Native.TogetherNote(who, "a walk together")
+        EndIf
+    EndIf
+    If abTold && !who.IsDead()
+        SkyrimNetApi.RegisterPersistentEvent(who.GetDisplayName() + " and " + Game.GetPlayer().GetDisplayName() + \
+            " came to the end of their walk together.", who, Game.GetPlayer())
+    EndIf
+    Diag(LOG_INFO(), "Walk: " + who.GetDisplayName() + " let go (" + asWhy + ") after " + walked + " game hours.")
+EndFunction
+
 Function ReauthorCharacter(Actor akActor)
     { Re-author the character block - orientation, intimacy, ardor,
       exclusivity, WHY, LIMIT, ADDRESS - from the record.
@@ -4170,6 +4682,10 @@ Function ReauthorDisposition(Actor akActor)
     If akActor == None
         Return
     EndIf
+    If akActor.IsChild()
+        AuthorDisposition(akActor)              ; says why not; nothing lifted, nothing forced
+        Return
+    EndIf
     Diag(LOG_INFO(), "Re-authoring disposition for " + akActor.GetDisplayName())
     ; DELIBERATELY NOT ZEROING SNRom_DispositionAuthored.
     ;
@@ -4197,6 +4713,15 @@ EndFunction
 
 Function AuthorDisposition(Actor akActor)
     If !_ready || akActor == None
+        Return
+    EndIf
+    ; EVERY ROUTE TO A CHARACTER ENDS HERE, the queue and the repairs too, so
+    ; this is where a child is turned away for good. See KeepChildrenOut.
+    If akActor.IsChild()
+        StorageUtil.UnsetIntValue(akActor, "SNRom_ForceAuthor")
+        StorageUtil.FormListAdd(None, CHILD_LIST(), akActor, False)
+        Diag(LOG_INFO(), "Not authoring " + akActor.GetDisplayName() + " - a child. It is written once they are grown.")
+        AnnounceAuthored(akActor, akActor.GetDisplayName() + " is a child. Their character is written once they are grown.")
         Return
     EndIf
     ; 1 = LLM-authored: never redo - her opinions are her personality now, and
@@ -4460,6 +4985,7 @@ Function AuthorDisposition(Actor akActor)
         ",\"npc_formid\":" + akActor.GetFormID() + \
 \
         ",\"npc_married\":" + marriedFlag + MarasContext(akActor) + \
+        ",\"natural_excl\":" + NaturalPlace(akActor) + \
         ",\"circle\":\"" + circleText + "\""
     String tail = ",\"npc_bio\":\"" + b.GetRace().GetName() + ", " + \
         SNRom_Decorators.SexWord(b.GetSex()) + ", level " + akActor.GetLevel() + \
@@ -4476,6 +5002,16 @@ Function AuthorDisposition(Actor akActor)
         ApplyArchetype(_pendingActor)
         _pendingActor = None
     EndIf
+EndFunction
+
+Int Function NaturalPlace(Actor akActor)
+    { Where this person falls on EXCLUSIVITY when nothing says, 0 untroubled to
+      4 cannot share: SNRom_Native.NaturalLeaning. A number in the context and
+      not the word, which the compiler could fold into another's case. }
+    If _dashNatives < 50
+        Return 2
+    EndIf
+    Return SNRom_Native.NaturalLeaning(akActor)
 EndFunction
 
 Event OnUpdate()
@@ -4596,7 +5132,13 @@ Function PumpAskQueue()
             ; She has to be present. Asking on behalf of someone standing in
             ; another hold reads as the game talking, not as her asking.
             If waitedH >= AskRetryHours(attempts) && a.Is3DLoaded() && a.GetDistance(player) < 600.0
-                OpenAsk(a)
+                ; NOT ACROSS A STORY OF THEIRS (2.8, wpm151). Sebione's box came
+                ; up as she arrived to begin one, and again a minute before she
+                ; asked the same thing herself in it. No attempt is used up: the
+                ; question is raised once the story is over.
+                If _dashNatives < 51 || !SNRom_Native.QuestionWaits(a)
+                    OpenAsk(a)
+                EndIf
             EndIf
         EndIf
         i += 1
@@ -4635,7 +5177,7 @@ Function OpenAsk(Actor akActor)
     _boxPending = akActor
     _boxVoicedAt = Utility.GetCurrentRealTime()
     RegisterForSingleUpdate(1.0)
-    Diag(LOG_INFO(), who + " is raising the question in her own words (attempt " + attempts + \
+    Diag(LOG_INFO(), who + " is raising the question in their own words (attempt " + attempts + \
         "); the box follows in " + VoiceLeadSeconds() + "s, next retry in " + \
         AskRetryHours(attempts) + "h if unanswered")
 EndFunction
@@ -6112,51 +6654,32 @@ Int    _divorcePetitioner
 String _divorceGrievance
 Float  _divorcePendingAt
 
-Actor Function SpouseNamed(String asName, Actor akNot)
-    { The player's spouse (married or separated) by name, or the only one when
-      no name is given; None when it cannot be told who. }
-    Actor[] married = SNRom_Native.MarriageWithState(MARRIAGE_MARRIED())
-    Actor[] apart = SNRom_Native.MarriageWithState(MARRIAGE_SEPARATED())
-    Actor only = None
-    Int count = 0
-    Int pass = 0
-    While pass < 2
-        Actor[] list = married
-        If pass == 1
-            list = apart
-        EndIf
-        Int i = 0
-        While i < list.Length
-            Actor s = list[i]
-            If s != None && s != akNot
-                If asName != "" && StringUtil.Find(s.GetDisplayName(), asName) >= 0
-                    Return s
-                EndIf
-                only = s
-                count += 1
-            EndIf
-            i += 1
-        EndWhile
-        pass += 1
-    EndWhile
-    If count == 1
-        Return only
-    EndIf
-    Return None
-EndFunction
-
 Function HearDivorcePetition(Actor akJudge, String asGrievance, String asSpouse)
     { Action DivorcePetition: a jarl, priest or priestess agrees to hear the
       player's petition. The spouse need not be there (D1). Petitioning is
-      the player's wish for it, if they had not said so before. }
-    If MarriageStandsAside() || akJudge == None || !_ready || _dashNatives < 43
+      the player's wish for it, if they had not said so before.
+
+      ONLY THE PLAYER'S OWN MARRIAGES. A name that is no spouse's is another
+      couple's divorce (Jora ended Greta and Addvar's, 2027-01-01): theirs to
+      say aloud, with nothing recorded here and nothing shown. The event is
+      written here, once a petition is heard, and not by the action, which
+      said "Jora hears Haruk's petition" three times over that. }
+    If MarriageStandsAside() || akJudge == None || !_ready || _dashNatives < 53
         Return
     EndIf
     String judge = akJudge.GetDisplayName()
-    Actor spouse = SpouseNamed(asSpouse, akJudge)
+    Actor spouse = SNRom_Native.DivorceSpouseNamed(asSpouse, akJudge)
     If spouse == None
         Diag(LOG_INFO(), "Divorce: " + judge + " would hear a petition, but whose divorce is not clear (\"" + \
             asSpouse + "\").")
+        ; Someone by that name who is no spouse: not the player's divorce. Two
+        ; spouses by one name are still asked about.
+        If asSpouse != ""
+            Actor other = SNRom_Native.PersonNamed(asSpouse)
+            If other != None && OurMarriage(other) != MARRIAGE_MARRIED() && OurMarriage(other) != MARRIAGE_SEPARATED()
+                Return
+            EndIf
+        EndIf
         Debug.Notification(Tr("divorce.petition.whom", "{0} would hear it, but whose divorce? Name your spouse.", judge))
         Return
     EndIf
@@ -6175,7 +6698,10 @@ Function HearDivorcePetition(Actor akJudge, String asGrievance, String asSpouse)
     EndIf
     If !AskDivorceJudge(akJudge, spouse, SIDE_PLAYER(), asGrievance)
         Debug.Notification(Tr("divorce.petition.busy", "{0} cannot rule just now; ask again shortly.", judge))
+        Return
     EndIf
+    SkyrimNetApi.RegisterPersistentEvent(judge + " hears " + Game.GetPlayer().GetDisplayName() + \
+        "'s petition to divorce " + who + ".", akJudge, Game.GetPlayer())
 EndFunction
 
 Function PursueDivorces()
@@ -6800,7 +7326,11 @@ Function BlessUnion(Actor akOfficiant, String asBetrothed)
     ; with its parts, places and rings.
     If _dashNatives >= 34 && SNRom_Native.PlanToday(betrothed) && SNRom_Native.PlanOfficiant(betrothed) == akOfficiant
         Diag(LOG_INFO(), "Ceremony: " + priest + " begins the planned wedding again.")
+        Bool underWay = SNRom_Native.CeremonyBetrothed() != None
         BeginPlannedWedding(betrothed)
+        If !underWay && SNRom_Native.CeremonyBetrothed() == betrothed
+            WeddingBegun(akOfficiant, betrothed)
+        EndIf
         Return
     EndIf
     If !SNRom_Native.CeremonyBegin(akOfficiant, betrothed, VariantName())
@@ -6810,7 +7340,15 @@ Function BlessUnion(Actor akOfficiant, String asBetrothed)
     EndIf
     ReleaseWeddingHold()
     HoldForWedding(akOfficiant, betrothed)
+    WeddingBegun(akOfficiant, betrothed)
     Diag(LOG_INFO(), "Ceremony: " + priest + " begins to marry the player to " + betrothed.GetDisplayName() + ".")
+EndFunction
+
+Function WeddingBegun(Actor akOfficiant, Actor akBetrothed)
+    { Told once it has begun (wpm158), and never for an offer that came to
+      nothing. }
+    SkyrimNetApi.RegisterPersistentEvent(akOfficiant.GetDisplayName() + " began to marry " + \
+        Game.GetPlayer().GetDisplayName() + " and " + akBetrothed.GetDisplayName() + ".", akOfficiant, Game.GetPlayer())
 EndFunction
 
 ; THE TWO AT THE ALTAR STAY THERE (SkyrimNet beta 28's package holds; the
@@ -7103,11 +7641,18 @@ Function BringToWatch(Actor akWho)
     If i >= 0 && _weddingBrought.Find(akWho) < 0
         _weddingBrought[i] = akWho
         ; A trip still under way (or waiting somewhere else) would pull them
-        ; back: called off first, where SeverActions sent them.
+        ; back: called off first, by whichever mod took them there.
         Int cancelled = -1
-        If SkyrimNetApi.IsActionRegistered("CancelTravel")
+        If StorageUtil.GetIntValue(akWho, "SNRom_SentBy", 0) == SENT_BY_INTELENGINE()
+            String cancelName = "CancelCurrentTask"
+            If !SkyrimNetApi.IsActionRegistered(cancelName)
+                cancelName = "Intel_CancelCurrentTask"
+            EndIf
+            cancelled = SkyrimNetApi.ExecuteAction(cancelName, akWho, "{}")
+        ElseIf SkyrimNetApi.IsActionRegistered("CancelTravel")
             cancelled = SkyrimNetApi.ExecuteAction("CancelTravel", akWho, "{\"restoreFollower\":true}")
         EndIf
+        StorageUtil.UnsetIntValue(akWho, "SNRom_SentBy")
         WeddingHoldSA(akWho, 8)
         Int rc = SkyrimNetApi.RegisterPackageEx(akWho, "FollowPlayer", -1, False, WeddingHolder(), "At the wedding", False)
         Diag(LOG_INFO(), "Ceremony: " + akWho.GetDisplayName() + " brought in (trip called off rc " + cancelled + \
@@ -7319,6 +7864,31 @@ Function PlanNoted(Actor akBetrothed, String asWhat)
     Diag(LOG_INFO(), "Wedding plan for " + akBetrothed.GetDisplayName() + ": " + asWhat + how + \
         " Still open: [" + SNRom_Native.PlanOpen(akBetrothed) + "].")
     ApiTouch(akBetrothed)
+EndFunction
+
+Function PlanSaid(Actor akSpeaker, Actor akBetrothed, String asKey, String asDid)
+    { A part of the plan, settled in conversation, told for a little while to
+      those near, and only once it is in the plan (2.8, wpm158): the actions
+      used to say it themselves, whether anything was recorded or not. Short-
+      lived, as theirs was, since the plan may change and the prompts read it
+      as it stands. asDid ends where the wedding is named. Silent for what the
+      judge heard and for the dashboard, as before.
+
+      THE SENTENCE IS BOTH THE DESCRIPTION AND THE DATA: SkyrimNet prints the
+      data, and an event without any prints as nothing. }
+    If _planHeard || _planByHand || akBetrothed == None
+        Return
+    EndIf
+    Actor speaker = akSpeaker
+    String wedding = "their wedding"
+    If speaker == None
+        speaker = akBetrothed
+    ElseIf speaker != akBetrothed
+        wedding = Game.GetPlayer().GetDisplayName() + "'s wedding to " + akBetrothed.GetDisplayName()
+    EndIf
+    String told = speaker.GetDisplayName() + " and " + Game.GetPlayer().GetDisplayName() + " " + asDid + " " + wedding + "."
+    SkyrimNetApi.RegisterShortLivedEvent("snrom_plan_" + asKey + "_" + akBetrothed.GetFormID(), "custom_action", \
+        told, told, 120000, speaker, Game.GetPlayer())
 EndFunction
 
 Bool _planHeard = False     ; recording what the judge heard (OnPlanHeard)
@@ -7629,6 +8199,7 @@ Function PlanWeddingDay(Actor akSpeaker, String asFor, String asDay, String asTi
     EndIf
     If SNRom_Native.PlanSetDay(betrothed, asDay, asTimeOfDay)
         PlanNoted(betrothed, "the day set: '" + asDay + "', '" + asTimeOfDay + "'.")
+        PlanSaid(akSpeaker, betrothed, "day", "settled the day of")
     EndIf
 EndFunction
 
@@ -7646,6 +8217,7 @@ Function PlanWeddingPlace(Actor akSpeaker, String asFor, String asPlace, String 
         If here == 1
             PlanNoted(betrothed, "the place set: right here, '" + SNRom_Native.PlanPlace(betrothed) + "', by '" + \
                 SNRom_Native.PlanNear(betrothed) + "'.")
+            PlanSaid(akSpeaker, betrothed, "place", "settled the place of")
             Return
         ElseIf here < 0
             Return
@@ -7653,6 +8225,7 @@ Function PlanWeddingPlace(Actor akSpeaker, String asFor, String asPlace, String 
     EndIf
     If SNRom_Native.PlanSetPlace(betrothed, asPlace, asNear)
         PlanNoted(betrothed, "the place set: '" + asPlace + "', by '" + asNear + "'.")
+        PlanSaid(akSpeaker, betrothed, "place", "settled the place of")
         FindWeddingPlace(betrothed)
     EndIf
 EndFunction
@@ -7732,6 +8305,7 @@ Function PlanWeddingGuests(Actor akSpeaker, String asFor, String asInvite, Strin
     If noGuests == "NONE" || noGuests == "NO ONE" || noGuests == "NOBODY" || noGuests == "NO GUESTS"
         If _dashNatives >= 29 && SNRom_Native.PlanSettleGuests(betrothed)
             PlanNoted(betrothed, "no guests.")
+            PlanSaid(akSpeaker, betrothed, "guests", "settled that no guests are coming to")
         EndIf
         Return
     EndIf
@@ -7762,6 +8336,7 @@ Function PlanWeddingGuests(Actor akSpeaker, String asFor, String asInvite, Strin
         Actor gone = uninvite[i]
         If gone != None && SNRom_Native.PlanGuest(betrothed, gone, False)
             PlanNoted(betrothed, gone.GetDisplayName() + " no longer invited.")
+            PlanSaid(akSpeaker, betrothed, "guests", "took " + gone.GetDisplayName() + " off the guests of")
             ReleaseWeddingGoer(gone)
         EndIf
         i += 1
@@ -7800,14 +8375,19 @@ Function PlanWeddingSides(Actor akSpeaker, String asFor, String asTheirs, String
     If betrothed == None || !MayPlan(akSpeaker, betrothed, False) || _dashNatives < 32
         Return
     EndIf
-    SideGuests(akSpeaker, betrothed, asTheirs, 0)
-    SideGuests(akSpeaker, betrothed, asYours, 1)
-    SideGuests(akSpeaker, betrothed, asBoth, 2)
+    Int sided = SideGuests(akSpeaker, betrothed, asTheirs, 0)
+    sided += SideGuests(akSpeaker, betrothed, asYours, 1)
+    sided += SideGuests(akSpeaker, betrothed, asBoth, 2)
+    If sided > 0
+        PlanSaid(akSpeaker, betrothed, "sides", "settled whose guests are whose at")
+    EndIf
 EndFunction
 
-Function SideGuests(Actor akSpeaker, Actor akBetrothed, String asNames, Int aiSide)
+Int Function SideGuests(Actor akSpeaker, Actor akBetrothed, String asNames, Int aiSide)
+    { Each one named given that side. How many that changed. }
+    Int taken = 0
     If SNRom_Decorators.Trim(asNames) == ""
-        Return
+        Return 0
     EndIf
     Actor[] named = SNRom_Native.GuestsNamed(akSpeaker, asNames)
     Int i = 0
@@ -7815,12 +8395,14 @@ Function SideGuests(Actor akSpeaker, Actor akBetrothed, String asNames, Int aiSi
         If named[i] != None
             If SNRom_Native.PlanGuestSide(akBetrothed, named[i], aiSide)
                 PlanNoted(akBetrothed, named[i].GetDisplayName() + " is " + SideWords(akBetrothed, aiSide) + ".")
+                taken += 1
             ElseIf SNRom_Native.PlanSideOf(akBetrothed, named[i]) < 0
                 Diag(LOG_INFO(), "Wedding plan: " + named[i].GetDisplayName() + " was given a side, but is not invited.")
             EndIf
         EndIf
         i += 1
     EndWhile
+    Return taken
 EndFunction
 
 Function PlanWeddingMark(Actor akSpeaker, String asFor, String asWhat, String asWhose)
@@ -7841,6 +8423,7 @@ Function PlanWeddingMark(Actor akSpeaker, String asFor, String asWhat, String as
     If w == "NONE" || w == "NO" || StringUtil.Find(w, "LEAVE") >= 0 || StringUtil.Find(w, "YOU DECIDE") >= 0
         If SNRom_Native.PlanSettleLayout(betrothed)
             PlanNoted(betrothed, "where everyone stands left to the planner.")
+            PlanSaid(akSpeaker, betrothed, "mark", "left it to the planner where everyone stands at")
         EndIf
         Return
     EndIf
@@ -7883,6 +8466,7 @@ Function PlanWeddingMark(Actor akSpeaker, String asFor, String asWhat, String as
         Return
     EndIf
     PlanNoted(betrothed, "a mark made where the player stands: " + asWhat + " " + asWhose + ".")
+    PlanSaid(akSpeaker, betrothed, "mark", "marked where someone will stand at")
     Actor officiant = SNRom_Native.PlanOfficiant(betrothed)
     String priest = Tr("plan.theOfficiant", "the officiant")
     If officiant != None
@@ -7924,6 +8508,7 @@ Function PlanWeddingCeremony(Actor akPlanner, String asFor, String asAddress, St
     EndIf
     If SNRom_Native.PlanSetParts(betrothed, parts)
         PlanNoted(betrothed, "the ceremony's parts set (" + parts + ").")
+        PlanSaid(akPlanner, betrothed, "ceremony", "settled the ceremony of")
     EndIf
 EndFunction
 
@@ -7944,6 +8529,7 @@ Function PlanWeddingRings(Actor akPlanner, String asFor, String asYourStyle, Str
         RingStyleWord(asTheirStyle), MetalWord(asTheirMetal))
         PlanNoted(betrothed, "the rings chosen: the player's " + asYourStyle + " " + asYourMetal + ", theirs " + \
             asTheirStyle + " " + asTheirMetal + ".")
+        PlanSaid(akPlanner, betrothed, "rings", "chose the rings for")
     EndIf
 EndFunction
 
@@ -7989,6 +8575,7 @@ Function SaveWeddingOutfit(Actor akBetrothed)
         ; it, and the preset was saved over in silence.
         PlanNoted(akBetrothed, "their wedding clothes saved again, as they wear them now (rc " + rc + ").")
     EndIf
+    PlanSaid(akBetrothed, akBetrothed, "outfit", "settled what " + akBetrothed.GetDisplayName() + " will wear to")
 EndFunction
 
 Function PostponeWedding(Actor akSpeaker, String asFor)
@@ -8000,27 +8587,70 @@ Function PostponeWedding(Actor akSpeaker, String asFor)
     EndIf
     If SNRom_Native.PlanPostpone(betrothed)
         PlanNoted(betrothed, "the day put off.")
+        If !_planByHand
+            SkyrimNetApi.RegisterPersistentEvent(Game.GetPlayer().GetDisplayName() + " and " + \
+                betrothed.GetDisplayName() + "'s wedding has been put off; no new day is set.", akSpeaker, Game.GetPlayer())
+        EndIf
         ReleaseWeddingGoers()
     EndIf
 EndFunction
 
+Int Function SENT_BY_INTELENGINE() Global
+    Return 1
+EndFunction
+Int Function SENT_BY_SEVERACTIONS() Global
+    Return 2
+EndFunction
+
 Bool Function SendToWedding(Actor akWho, String asPlace)
-    { One person on their way to the wedding (M4w): SeverActions' TravelToPlace,
-      waiting there for the player, else IntelEngine's GoToLocation. Composed
-      over whichever is installed; without either they are not sent, and the
-      player brings them. }
+    { One person on their way to the wedding (M4w), by whichever mod can take
+      them (the author, 2026-12-29): IntelEngine from 4.3, else SeverActions'
+      TravelToPlace - an option in its installer, so it may be missing - else
+      an older IntelEngine. Without any they are not sent, and the player
+      brings them.
+
+      4.3 IS KNOWN BY Intel_GoToLocation, which shipped with it. GoToLocation
+      is what is run while it is there: both names run the same function, and an
+      action run by name ignores which of the two SkyrimNet offers. waitForPlayer 1: the
+      player asked them there, and without it a place known by a loose name is
+      refused. The rest is said outright, since what is left out may arrive
+      as nothing at all. }
     If akWho == None || akWho.IsDead() || asPlace == ""
         Return False
     EndIf
     String place = SNRom_Decorators.JsonEscape(asPlace)
+    String intelArgs = "{\"destination\":\"" + place + "\",\"speed\":0,\"waitForPlayer\":1," + \
+        "\"companions\":\"none\",\"thenPlace\":\"none\",\"thenTime\":\"none\"}"
+    Bool intelNew = SkyrimNetApi.IsActionRegistered("Intel_GoToLocation")
+    Bool intelAny = SkyrimNetApi.IsActionRegistered("GoToLocation")
+    Bool sever = SkyrimNetApi.IsActionRegistered("TravelToPlace")
     Int rc = -1
-    If SkyrimNetApi.IsActionRegistered("TravelToPlace")
+    Int by = 0
+    If intelNew
+        String intelName = "GoToLocation"
+        If !intelAny
+            intelName = "Intel_GoToLocation"
+        EndIf
+        by = SENT_BY_INTELENGINE()
+        rc = SkyrimNetApi.ExecuteAction(intelName, akWho, intelArgs)
+    EndIf
+    If rc != 0 && sever
+        by = SENT_BY_SEVERACTIONS()
         rc = SkyrimNetApi.ExecuteAction("TravelToPlace", akWho, "{\"destination\":\"" + place + \
             "\",\"WaitHours\":24,\"stopFollowing\":true,\"Speed\":0,\"waitForPlayer\":true}")
-    ElseIf SkyrimNetApi.IsActionRegistered("GoToLocation")
-        rc = SkyrimNetApi.ExecuteAction("GoToLocation", akWho, "{\"destination\":\"" + place + "\"}")
     EndIf
-    Diag(LOG_INFO(), "Wedding day: " + akWho.GetDisplayName() + " sent to " + asPlace + " (rc " + rc + ").")
+    If rc != 0 && intelAny && !intelNew
+        by = SENT_BY_INTELENGINE()
+        rc = SkyrimNetApi.ExecuteAction("GoToLocation", akWho, intelArgs)
+    EndIf
+    If rc == 0
+        StorageUtil.SetIntValue(akWho, "SNRom_SentBy", by)
+    Else
+        by = 0
+    EndIf
+    Diag(LOG_INFO(), "Wedding day: " + akWho.GetDisplayName() + " sent to " + asPlace + " (rc " + rc + ", by " + by + \
+        " [1 IntelEngine, 2 SeverActions, 0 nobody]; IntelEngine " + intelAny + ", 4.3 or later " + intelNew + \
+        ", SeverActions travel " + sever + ").")
     Return rc == 0
 EndFunction
 
@@ -9718,6 +10348,10 @@ String Function ReauthorReplacingBlocks(Actor akActor)
       could put new ones on (2026-10-15). Relationships' tabs, and our records
       of them, are then left exactly as they are, and the answer says why. }
     String whoName = akActor.GetDisplayName()
+    If akActor.IsChild()
+        AuthorDisposition(akActor)
+        Return whoName + " is a child. Their character is written once they are grown."
+    EndIf
     If _bioApiVer < 2 || !BioAssignOn()
         ReauthorCharacter(akActor)
         Return Tr("act.replaceNoBlocks", "Writing {0}'s character again. Bio blocks are not managed in this game, so none were replaced.", whoName)
@@ -10828,6 +11462,9 @@ Event OnDashboardAction(String asEventName, String asOp, Float afRequestId, Form
         Else
             ReauthorCharacter(who)
             answer = "Writing " + whoName + "'s character again. This updates when the answer comes back."
+            If who.IsChild()
+                answer = whoName + " is a child. Their character is written once they are grown."
+            EndIf
         EndIf
     ElseIf asOp == "SetCharacterField"
         Int[] fieldArgs = SNRom_Native.ActionArgs(requestId)
@@ -10894,6 +11531,8 @@ Event OnDashboardAction(String asEventName, String asOp, Float afRequestId, Form
         answer = "Asked for a drift review of " + whoName + ". The next open shows the result."
     ElseIf asOp == "CheckDisplay"
         answer = CheckDashboardDisplay()
+    ElseIf asOp == "EndWalk"
+        answer = EndWalkByHand(who)
     ElseIf asOp == "Divorce"
         answer = DivorceByHand(who)
     ElseIf asOp == "SetMarriageElsewhere"
@@ -11205,6 +11844,10 @@ Function ReauthorUnderCrosshair(Actor akTarget)
         Say(Tr("say.authoringOff", "LLM-authored personalities are switched off in the settings - there is nothing to re-author with."))
         Return
     EndIf
+    If who.IsChild()
+        Say(who.GetDisplayName() + " is a child. Their character is written once they are grown.")
+        Return
+    EndIf
     ; THE RECORD OF WHAT IS BEING DISCARDED, written before the dispatch so it
     ; is in the log even if the call fails or the game ends in the next second.
     Int minTier = StorageUtil.GetIntValue(who, "SNRom_PhysMinTier", 4)
@@ -11460,6 +12103,11 @@ Event OnUpdateGameTime()
         ; A spouse who has wanted a divorce three game days goes to the jarl
         ; themselves (2.7, D3). One a housekeeping, at most.
         PursueDivorces()
+        ; The player's children: who they are, and what each part of their
+        ; childhood did to them (2.8). The DLL knows what is due.
+        If _dashNatives >= 47
+            SNRom_Native.UpbringingTick(JudgeVariantName(), TextLanguageName())
+        EndIf
         ; Alongside it, and for the same reason: Ledger only sees actors whose
         ; points moved, so the marriage gate has to be established here to exist
         ; for an idle follower at all. One HasKeyword read per roster entry once
@@ -11476,6 +12124,9 @@ Event OnUpdateGameTime()
         If _bioWalkPending
             BioBlocksOnLoad()       ; the load-time walk was held back; see BioStoreLooksLoaded
         EndIf
+        ; After the walk, because both read whose blocks are whose.
+        KeepChildrenOut()
+        RedrawStrangers()
         ; Marriages and engagements made by other mods, and the kin guard,
         ; reach the read API here at the latest: the header's known limit.
         ApiFactsChanged()
@@ -11858,12 +12509,18 @@ Function AssessTalk(Actor akActor, Float afSince = 0.0)
     ; explicitly "how far did this move HER" rather than "was this a nice
     ; conversation". Without them the same exchange scores identically for
     ; everyone, which is the failure this whole mod exists to avoid.
+    ; What lately moved them, already paid for: a diary written afterwards
+    ; tells the same evening again (Hilund, 2026-12-29).
+    String weighed = ""
+    If _dashNatives >= 48
+        weighed = ",\"already_weighed\":" + SNRom_Native.AlreadyWeighed(akActor)
+    EndIf
     String ctx = "{\"npc_name\":\"" + _talkName + "\"" + \
-        ",\"npc_formid\":" + akActor.GetFormID() + \
+        ",\"npc_formid\":" + akActor.GetFormID() + weighed + \
         ",\"npc_ardor\":\"" + SNRom_Decorators.ArdorWord(StorageUtil.GetIntValue(akActor, "SNRom_Ardor", 2)) + "\"" + \
         ",\"npc_why\":\"" + SNRom_Decorators.JsonEscape(StoreGetText(akActor, "Why")) + "\"" + \
         ",\"npc_since_sec\":" + sinceSec + \
-        ",\"npc_since_hours\":" + sinceHours + MarasContext(akActor) + LanguageContext() + "}"
+        ",\"npc_since_hours\":" + sinceHours + MarasContext(akActor) + SharingContext(akActor) + LanguageContext() + "}"
     Int rc = SkyrimNetApi.SendCustomPromptToLLM("snrom_talk_assess", VariantName(), ctx, \
         Self, "SNRom_Bridge", "OnTalkAssessed")
     ; Log the SEND, not just the failure. Logging only failures made a
@@ -11936,6 +12593,9 @@ Event OnTalkAssessed(String asResponse, Int aiSuccess)
         Return
     EndIf
     Bool betrayal = SNRom_Decorators.Upper(SNRom_Decorators.Trim(weightWord)) == "BETRAYAL"
+    ; Whether the only thing it cost was the player being close to someone else
+    ; (SharingBand). Read for a loss only, by ApplyHarm and the second look.
+    Bool othersOnly = SaysYes(SNRom_Decorators.FieldValue(asResponse, "OTHERS_ONLY:"))
     ; WHAT is the last field, so its absence is also the truncation guard. An
     ; award with nothing to point at is exactly the one not to make.
     String what = SNRom_Decorators.FieldValue(asResponse, "WHAT:")
@@ -11993,11 +12653,11 @@ Event OnTalkAssessed(String asResponse, Int aiSuccess)
         If act == "" || SNRom_Decorators.Upper(act) == "NONE"
             Diag(LOG_WARN(), "Talk verdict for " + asked + ": BETRAYAL with no act quoted - " + \
                 "counted as MAJOR, away. " + what)
-            ApplyTalkAward(who, -SNRom_Decorators.WeightToPoints("MAJOR"), "MAJOR", what)
+            ApplyHarm(who, -SNRom_Decorators.WeightToPoints("MAJOR"), "MAJOR", what, othersOnly)
             Return
         EndIf
-        If !ConfirmHarm(who, act, what, "BETRAYAL")
-            ApplyTalkAward(who, -SNRom_Decorators.WeightToPoints("MAJOR"), "MAJOR", what)
+        If !ConfirmHarm(who, act, what, "BETRAYAL", othersOnly)
+            ApplyHarm(who, -SNRom_Decorators.WeightToPoints("MAJOR"), "MAJOR", what, othersOnly)
         EndIf
         Return
     EndIf
@@ -12010,7 +12670,7 @@ Event OnTalkAssessed(String asResponse, Int aiSuccess)
         If majAct == "" || SNRom_Decorators.Upper(majAct) == "NONE"
             majAct = what
         EndIf
-        If ConfirmHarm(who, majAct, what, "MAJOR")
+        If ConfirmHarm(who, majAct, what, "MAJOR", othersOnly)
             Return                              ; OnHarmConfirmed pays it
         EndIf
     EndIf
@@ -12065,8 +12725,85 @@ Event OnTalkAssessed(String asResponse, Int aiSuccess)
         EndIf
     EndIf
 
-    ApplyTalkAward(who, points, weightWord, what)
+    ApplyHarm(who, points, weightWord, what, othersOnly)
 EndEvent
+
+; ===========================================================================
+; WHAT THE PLAYER'S OTHER PARTNERS MAY COST (2.8, wpm149, 2026-12-31).
+;
+; A player's follower, Devoted and at Exclusivity 0, saw the player bed someone
+; else and was judged BETRAYED: over 3000 points and the romance, in one step.
+; On the author's save Sybille (0) and Bryling (25) each lost MAJOR over one
+; kiss. Neither call was ever told their exclusivity; at best it read our
+; Attachment block among SeverActions' bio blocks, with nothing saying how to
+; weigh it. Now both are told (SharingContext), and both say whether that was
+; ALL it was about (OTHERS_ONLY). The limit itself is here, where a model
+; cannot reason past it: the same division as every other gate.
+;
+; It limits only the fact of someone else. A lie about them, a broken promise,
+; cruelty, being cast off for them: those still cost in full, from anyone.
+; ===========================================================================
+Int Function SharingBand(Actor akActor) Global
+    { How this person takes the player having others: 1 untroubled, 2 accepts,
+      3 expects the usual, 4 possessive, 5 cannot share, 0 when it is no
+      question for them. The bond prompt's bands (0330: 12, 37, 63, 88); if
+      those move, these move.
+
+      0 for kin, a child, or someone whose orientation rules the player out:
+      they hold no partner's view of it. The three bands that mind are given
+      only for a romance or a marriage; a friend at 75 is owed nothing of the
+      kind, and telling the judge so would invent a jealousy. }
+    If akActor == None || SNRom_Decorators.RomanceApplicability(akActor) != 0
+        Return 0
+    EndIf
+    Int excl = StorageUtil.GetIntValue(akActor, "SNRom_Exclusivity", 50)
+    If excl <= 12
+        Return 1
+    ElseIf excl <= 37
+        Return 2
+    ElseIf !SNRom_Decorators.IsSparked(akActor) && !IsMarriedToPlayer(akActor)
+        Return 0
+    ElseIf excl < POSSESSIVE_MIN()
+        Return 3
+    ElseIf excl < CONSUMING_MIN()
+        Return 4
+    EndIf
+    Return 5
+EndFunction
+
+String Function SharingContext(Actor akActor) Global
+    Return ",\"npc_sharing\":" + SharingBand(akActor)
+EndFunction
+
+Bool Function SaysYes(String asField) Global
+    { A YES|NO field, read by how it starts: "YES - because..." is a yes. }
+    Return StringUtil.Find(SNRom_Decorators.Upper(SNRom_Decorators.Trim(asField)), "YES") == 0
+EndFunction
+
+Bool Function SaysNo(String asField) Global
+    Return StringUtil.Find(SNRom_Decorators.Upper(SNRom_Decorators.Trim(asField)), "NO") == 0
+EndFunction
+
+Function ApplyHarm(Actor akActor, Int aiPoints, String asWeight, String asWhat, Bool abOthersOnly)
+    { ApplyTalkAward, after the limit on what the player's other partners may
+      cost: nothing for someone untroubled by them, SMALL at most for someone
+      who accepts them. Gains, and losses over anything else, pass untouched. }
+    If aiPoints < 0 && abOthersOnly
+        Int band = SharingBand(akActor)
+        Int pang = -SNRom_Decorators.WeightToPoints("SMALL")
+        If band == 1
+            Diag(LOG_INFO(), asWeight + " away for " + akActor.GetDisplayName() + \
+                " NOT PAID - it was only that the player has someone else, and that does not trouble them. " + asWhat)
+            Return
+        ElseIf band == 2 && aiPoints < pang
+            Diag(LOG_INFO(), asWeight + " away for " + akActor.GetDisplayName() + \
+                " counted as SMALL - it was only that the player has someone else, and they accept that.")
+            ApplyTalkAward(akActor, pang, "SMALL", asWhat)
+            Return
+        EndIf
+    EndIf
+    ApplyTalkAward(akActor, aiPoints, asWeight, asWhat)
+EndFunction
 
 String Function ShareGuard(Actor akActor)
     { Why a commitment from this person would come too early, or "" when it
@@ -12115,6 +12852,7 @@ String _harmAct
 String _harmFrom
 Float  _harmPendingAt
 Bool   _harmIsRetry
+Bool   _harmOthers
 ; ONE CHECK WAITING TO BE ASKED AGAIN (the author, 2026-10-08: "retry later
 ; when warranted"). A check that never reached the model - the backend was
 ; down, or another check was out - is asked again on the next talk tick,
@@ -12124,21 +12862,24 @@ Actor  _harmRetryActor
 String _harmRetryAct
 String _harmRetryWhat
 String _harmRetryFrom
+Bool   _harmRetryOthers
 
-Bool Function ConfirmHarm(Actor akActor, String asAct, String asWhat, String asFrom)
+Bool Function ConfirmHarm(Actor akActor, String asAct, String asWhat, String asFrom, Bool abOthersOnly)
     { Sends snrom_harm_confirm for a BETRAYAL verdict, or for a MAJOR loss to
       ask whether it was one (asFrom: "BETRAYAL" or "MAJOR"). False when it
       could not be sent (one already out, or the call failed), and the caller
       counts the harm as MAJOR instead: a real wrong, never the largest cost
-      on one reading. }
+      on one reading. abOthersOnly: the first call's OTHERS_ONLY, used if
+      this one does not say. }
     If _harmActor != None && !SlotStale(_harmPendingAt)
-        Return QueueHarmRetry(akActor, asAct, asWhat, asFrom, "a check for " + _harmName + " is still out")
+        Return QueueHarmRetry(akActor, asAct, asWhat, asFrom, abOthersOnly, "a check for " + _harmName + " is still out")
     EndIf
     _harmActor = akActor
     _harmName = akActor.GetDisplayName()
     _harmWhat = asWhat
     _harmAct = asAct
     _harmFrom = asFrom
+    _harmOthers = abOthersOnly
     _harmIsRetry = akActor == _harmRetryActor
     If _harmIsRetry
         _harmRetryActor = None
@@ -12148,7 +12889,7 @@ Bool Function ConfirmHarm(Actor akActor, String asAct, String asWhat, String asF
         ",\"npc_formid\":" + akActor.GetFormID() + \
         ",\"harm_act\":\"" + SNRom_Decorators.JsonEscape(asAct) + "\"" + \
         ",\"harm_what\":\"" + SNRom_Decorators.JsonEscape(asWhat) + "\"" + \
-        ",\"harm_from\":\"" + asFrom + "\"}"
+        ",\"harm_from\":\"" + asFrom + "\"" + SharingContext(akActor) + "}"
     Int rc = SkyrimNetApi.SendCustomPromptToLLM("snrom_harm_confirm", JudgeVariantName(), ctx, \
         Self, "SNRom_Bridge", "OnHarmConfirmed")
     If asFrom == "MAJOR"
@@ -12161,7 +12902,7 @@ Bool Function ConfirmHarm(Actor akActor, String asAct, String asWhat, String asF
     If rc != 1
         _harmActor = None
         If !_harmIsRetry
-            Return QueueHarmRetry(akActor, asAct, asWhat, asFrom, "the call could not be sent")
+            Return QueueHarmRetry(akActor, asAct, asWhat, asFrom, abOthersOnly, "the call could not be sent")
         EndIf
         Return False
     EndIf
@@ -12249,7 +12990,7 @@ String Function JudgeVariantName() Global
     Return SkyrimNetApi.GetConfigString(CFG(), "llmJudgeVariant", "snrom_background")
 EndFunction
 
-Bool Function QueueHarmRetry(Actor akActor, String asAct, String asWhat, String asFrom, String asWhy)
+Bool Function QueueHarmRetry(Actor akActor, String asAct, String asWhat, String asFrom, Bool abOthersOnly, String asWhy)
     { Holds a betrayal check to be asked again on the next talk tick. True
       when it is held (nothing is paid yet); False when the one slot is taken
       by someone else, and the caller counts it as MAJOR, away. }
@@ -12262,6 +13003,7 @@ Bool Function QueueHarmRetry(Actor akActor, String asAct, String asWhat, String 
     _harmRetryAct = asAct
     _harmRetryWhat = asWhat
     _harmRetryFrom = asFrom
+    _harmRetryOthers = abOthersOnly
     Diag(LOG_INFO(), "Betrayal check for " + akActor.GetDisplayName() + " held for the next talk tick - " + asWhy + ".")
     Return True
 EndFunction
@@ -12273,16 +13015,20 @@ Function RetryHarmCheck()
         Return
     EndIf
     Actor who = _harmRetryActor
-    If !ConfirmHarm(who, _harmRetryAct, _harmRetryWhat, _harmRetryFrom)
+    If !ConfirmHarm(who, _harmRetryAct, _harmRetryWhat, _harmRetryFrom, _harmRetryOthers)
         _harmRetryActor = None
         Diag(LOG_WARN(), "Betrayal check for " + who.GetDisplayName() + " failed twice - counted as MAJOR, away.")
-        ApplyTalkAward(who, -SNRom_Decorators.WeightToPoints("MAJOR"), "MAJOR", _harmRetryWhat)
+        ApplyHarm(who, -SNRom_Decorators.WeightToPoints("MAJOR"), "MAJOR", _harmRetryWhat, _harmRetryOthers)
     EndIf
 EndFunction
 
 Event OnHarmConfirmed(String asResponse, Int aiSuccess)
     { The second look's answer. BETRAYAL pays the landing; WOUND pays MAJOR,
-      away; NONE pays nothing. A failed or garbled answer counts as WOUND:
+      away; NONE pays nothing, whichever way it was asked (2.8, wpm149: a
+      MAJOR used to be paid even when the check found no such act, and the
+      check was not shown what they overheard or saw, so it often could not
+      find it; it reads the same record as the first call now). A failed
+      or garbled answer counts as WOUND:
       the first reading found a real wrong, and only the largest cost needed
       the second. }
     Actor who = _harmActor
@@ -12291,6 +13037,7 @@ Event OnHarmConfirmed(String asResponse, Int aiSuccess)
     String act = _harmAct
     String from = _harmFrom
     Bool wasRetry = _harmIsRetry
+    Bool othersOnly = _harmOthers
     _harmActor = None
     If who == None
         Return
@@ -12299,7 +13046,7 @@ Event OnHarmConfirmed(String asResponse, Int aiSuccess)
     ; failed while the model server was off, and this charged -120). Asked
     ; again once; a second failure is a serious wrong, as before.
     If aiSuccess != 1 && !wasRetry
-        If QueueHarmRetry(who, act, what, from, "the model did not answer")
+        If QueueHarmRetry(who, act, what, from, othersOnly, "the model did not answer")
             Return
         EndIf
     EndIf
@@ -12314,16 +13061,34 @@ Event OnHarmConfirmed(String asResponse, Int aiSuccess)
         EndIf
     EndIf
     String why = SNRom_Decorators.FieldValue(asResponse, "WHY:")
+    ; THIS READING DECIDES WHAT IT WAS ABOUT, when it says: it is the closer
+    ; one. Silent, the first call's word stands. Someone who does not mind
+    ; sharing is not broken with on a cause neither call named: MAJOR at most.
+    If verdict != ""
+        String cause = SNRom_Decorators.FieldValue(asResponse, "OTHERS_ONLY:")
+        If SaysYes(cause)
+            othersOnly = True
+        ElseIf SaysNo(cause)
+            othersOnly = False
+        ElseIf verdict == "BETRAYAL" && !othersOnly
+            Int band = SharingBand(who)
+            If band == 1 || band == 2
+                verdict = "WOUND"
+                Diag(LOG_WARN(), "Betrayal for " + asked + " did not say whether it was only about " + \
+                    "someone else, and they do not mind sharing - counted as a WOUND.")
+            EndIf
+        EndIf
+    EndIf
     If verdict == "BETRAYAL"
         Diag(LOG_INFO(), "Betrayal for " + asked + " CONFIRMED: " + why)
-        ApplyTalkAward(who, SNRom_Decorators.WeightToPoints("BETRAYAL"), "BETRAYAL", what)
+        ApplyHarm(who, SNRom_Decorators.WeightToPoints("BETRAYAL"), "BETRAYAL", what, othersOnly)
+    ElseIf verdict == "NONE"
+        Diag(LOG_INFO(), from + " for " + asked + " NOT FOUND on a second look - nothing paid: " + why)
     ElseIf from == "MAJOR"
-        ; Asked from below: anything short of BETRAYAL leaves the MAJOR.
+        ; Asked from below: a WOUND, or no usable answer, leaves the MAJOR.
         Diag(LOG_INFO(), "MAJOR away for " + asked + " was not a betrayal on a second look ('" + verdict + \
             "') - stays MAJOR: " + why)
-        ApplyTalkAward(who, -SNRom_Decorators.WeightToPoints("MAJOR"), "MAJOR", what)
-    ElseIf verdict == "NONE"
-        Diag(LOG_INFO(), "Betrayal for " + asked + " NOT FOUND on a second look - nothing paid: " + why)
+        ApplyHarm(who, -SNRom_Decorators.WeightToPoints("MAJOR"), "MAJOR", what, othersOnly)
     Else
         If verdict != "WOUND"
             Diag(LOG_WARN(), "Betrayal check for " + asked + " gave no usable verdict ('" + verdict + \
@@ -12331,7 +13096,7 @@ Event OnHarmConfirmed(String asResponse, Int aiSuccess)
         Else
             Diag(LOG_INFO(), "Betrayal for " + asked + " judged a WOUND on a second look: " + why)
         EndIf
-        ApplyTalkAward(who, -SNRom_Decorators.WeightToPoints("MAJOR"), "MAJOR", what)
+        ApplyHarm(who, -SNRom_Decorators.WeightToPoints("MAJOR"), "MAJOR", what, othersOnly)
     EndIf
 EndEvent
 
@@ -13944,6 +14709,16 @@ Function ApplyCharacter(Actor akActor, String asResponse)
     Int ardor   = SNRom_Decorators.ArdorToInt(SNRom_Decorators.FieldValue(asResponse, "ARDOR:"))
     Int excl    = SNRom_Decorators.ExclusivityToInt(SNRom_Decorators.FieldValue(asResponse, "EXCLUSIVITY:"))
 
+    ; NOTHING ESTABLISHES IT, SO THEIR NATURE ANSWERS (2.8). The prompt gives
+    ; the model the same draw to write when the basis is UNKNOWN, so the WHY and
+    ; the blocks agree with it; this holds when it wrote something else. A
+    ; basis that is missing leaves the answer as given.
+    String exclWord  = SNRom_Decorators.FieldValue(asResponse, "EXCLUSIVITY:")
+    String exclBasis = SNRom_Decorators.Upper(SNRom_Decorators.Trim(SNRom_Decorators.FieldValue(asResponse, "EXCLUSIVITY_BASIS:")))
+    If exclWord != "" && exclBasis == "UNKNOWN" && _dashNatives >= 50
+        excl = NaturalPlace(akActor) * 25
+    EndIf
+
     ; ONLY write a field the response actually contained. An ABSENT field is
     ; not an answer of "default" - it means the response was truncated or
     ; malformed, and writing the mapper's fallback silently destroys a good
@@ -14019,7 +14794,8 @@ Function ApplyCharacter(Actor akActor, String asResponse)
     Diag(LOG_INFO(), "Character for " + akActor.GetDisplayName() + \
         ": " + orientPart + \
         " intimacy='" + intimWord + "'->minTier" + minTier + "/bypass" + bypass + \
-        " ardor=" + ardor + " exclusivity=" + excl)
+        " ardor=" + ardor + " exclusivity='" + exclWord + "'->" + excl + " basis='" + exclBasis + \
+        "', by nature " + (NaturalPlace(akActor) * 25))
     ; What drift earned goes back on top of a re-author's baseline (WP-D), and
     ; only then do the player's blocks have their say.
     KeepDrift(akActor)

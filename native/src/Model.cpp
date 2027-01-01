@@ -6,6 +6,8 @@
 #include "Family.h"
 #include "History.h"
 #include "Joined.h"
+#include "Together.h"
+#include "Walk.h"
 #include "Marriage.h"
 #include "SAHold.h"
 #include "WeddingPlan.h"
@@ -177,6 +179,7 @@ namespace SNRom::Model {
         // "Near you": loaded, the presence gate SNRom_Bridge.RequestSparkNow
         // applies (akActor.Is3DLoaded()). The page greys out what needs it.
         d.nearby = a_engine.loaded;
+        d.child = a_engine.child;
         d.commitment = Display::Commitment(a_formId, a_engine, a_batch);
         d.applicability = Display::Applicability(a_formId, a_engine, a_batch, stored, a_playerSex);
         // THE MARRIAGE CANDIDATE (wpm50; the author, 2026-10-26): someone the
@@ -247,6 +250,8 @@ namespace SNRom::Model {
         // Why (2.7): "severactions", "teammate" or "faction"; null when not.
         bond["followingBy"] = a_d.following ? json(a_d.followingBy) : json(nullptr);
         bond["nearby"] = a_d.nearby;
+        // 2.8: walking side by side with the player now (Walk.h).
+        bond["walking"] = Walk::With() != 0 && Walk::With() == static_cast<std::uint32_t>(a_formId);
         bond["lastFollowingAt"] = GameTime(a_n[kLastFollowingAt]);
         // THE JOIN DATE (2.7, Joined.h): the game day, whether it is an
         // estimate, and the real date and time on this machine's clock.
@@ -255,6 +260,9 @@ namespace SNRom::Model {
                                { "joinedAt", joined ? json(joined->day) : json(nullptr) },
                                { "joinedEstimated", joined && joined->estimated },
                                { "joinedReal", joined ? LocalTime(joined->real) : json(nullptr) } };
+        // The last moment together (2.8, Together.h), a game day, or null.
+        const auto together = Together::Of(static_cast<std::uint32_t>(a_formId));
+        bond["lastTogether"] = together ? json(together->last) : json(nullptr);
         // Signed from 2.2 (WP-N): Disliked, Resentful and Enemy are -1 to -3.
         // ESTRANGED is Stranger after being close - a romance that ended, or
         // Friend or better once held - named by history, not by points.
@@ -279,6 +287,7 @@ namespace SNRom::Model {
         // use (PhysMinTier 4 is "romantic", Orientation 3 is "both"); nothing
         // Papyrus writes produces one.
         bond["traits"] = { { "authored", a_n[kAuthored] == 1 },
+                           { "child", a_d.child },
                            { "intimacy", Word(kIntimacyWords, a_n[kIntimacy], 1) },
                            { "ardor", Clamp(a_n[kArdor], 0, 4) },
                            { "exclusivity", Clamp(a_n[kExclusivity], 0, 100) },

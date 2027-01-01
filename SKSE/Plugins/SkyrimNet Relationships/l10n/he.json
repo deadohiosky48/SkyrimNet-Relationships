@@ -26,6 +26,7 @@
   "act.notFollowing": "{0} לא מטייל איתך.",
   "act.notMarried": "{0} אינו נשוי לך ברישום של Relationships.",
   "act.notNear": "{0} לא בקרבתך.",
+  "act.notWalking": "אין לך כרגע טיול עם {0}.",
   "act.replaceBlocks": "הוסרו {0} גושי ביו מ-{1}. האופי נכתב מחדש, וגושים חדשים יגיעו עם התשובה.",
   "act.replaceLeft": "עדיין קיימים, להסרה ב-SeverActions אם אינך רוצה בהם: {0}.",
   "act.replaceNoBlocks": "האופי של {0} נכתב מחדש. גושי ביו אינם מנוהלים במשחק הזה, ולכן לא הוחלף דבר.",
@@ -36,6 +37,7 @@
   "act.undo.done": "בוטל. {0} עומד על {1} נקודות, כאילו זה מעולם לא קרה.",
   "act.undo.gone": "השינוי הזה כבר אינו בהיסטוריה של {0} כפי שהוצג. פתח שוב את הלוח ונסה שוב.",
   "act.undo.needsDll": "ביטול שינוי דורש את ה-DLL של Relationships מאותה גרסה.",
+  "act.walkEnded": "הטיול שלך עם {0} הסתיים.",
   "act.write": "כתיבה",
   "action.adoptLegacyStore.confirm": "השמירה הזו לוקחת את המאגר הראשי. אם הוא שייך לשמירה אחרת, היא תקבל מאגר משלה בטעינה הבאה.",
   "action.adoptLegacyStore.help": "מחזיר את השמירה הזו למאגר המקורי ותובע אותו. מבטל את הפעולה שלמעלה.",
@@ -61,6 +63,8 @@
   "action.elsewhere.label": "השארת הנישואים בידי המוד שלהם",
   "action.elsewhere.labelOff": "Relationships יטפל בנישואים שלהם",
   "action.elsewhere.needs": "כלום: עובד בכל מקום שהם נמצאים.",
+  "action.endWalk.help": "הליכה לצידך.",
+  "action.endWalk.label": "סיום הטיול",
   "action.enrollActor.help": "מתחיל קשר עם מי שהבטת בו כשפתחת את זה, בין אם הוא הולך אחריך ובין אם לא. האופי נכתב והעבר נקרא בדקות הקרובות.",
   "action.enrollActor.label": "רישום",
   "action.enrollActor.needs": "היה בכוונת שלך כשפתחת את הלוח.",
@@ -441,6 +445,7 @@
   "detail.joined.real": "{0} לפי השעון שלך",
   "detail.joined.unknown": "מלפני שמירת תאריכים",
   "detail.lastFollowing": "הלך אחריך לאחרונה",
+  "detail.lastTogether": "הפעם האחרונה יחד",
   "detail.marasRuns": "MARAS מנהל את הנישואים עד שנישואיו מיובאים. ייבא אותם מתיקוני המשחק והפעל מחדש את המשחק: אז Relationships מנהל את הנישואים, ו-MARAS מוזז הצידה גם אם נשאר מותקן. להסיר אחר כך את MARAS זו הסגירה הנקייה.",
   "detail.marriageElsewhere": "בידי המוד שלהם: Relationships לא מציע הצעת נישואים, אירוסין או חתונה, ורושם את הנישואים ברגע שהמשחק רושם אותם.",
   "detail.marriageSection": "נישואים",
@@ -866,6 +871,7 @@
   "trait.ardor.value": "{0} ({1} מתוך 4)",
   "trait.basis.inferred": "משוער",
   "trait.basis.unknown": "לא ידוע",
+  "trait.child": "ילד. האופי שלו ייכתב כשיגדל.",
   "trait.drawnTo": "נמשך אל",
   "trait.exclusivity": "בלעדיות",
   "trait.exclusivity.value": "{0} ({1} מתוך 100)",
@@ -945,5 +951,6 @@
   "tree.you": "אתה",
   "tree.youAnd": "אתה ו{0}",
   "tree.zoomIn": "הגדלה",
-  "tree.zoomOut": "הקטנה"
+  "tree.zoomOut": "הקטנה",
+  "walk.hint": "הטיול שלך עם {0} התחיל. כשיספיק לך, אמור זאת, או סיים אותו בכרטיס."
 }

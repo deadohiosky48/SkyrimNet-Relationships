@@ -15,6 +15,13 @@
 
 customCategory: romance
 name: RomanceEndIt
+# SkyrimNet 1.5 reads these (Actions v2). 1.4 passes over them and reads the
+# rest: customCategory, and the description before the reply, not after it.
+version: 2
+label: end the romance
+summary: "End whatever this was between you and {{ player.name }}, for good."
+category: relationships
+risk: high
 description: |
   Decide that whatever this was between you and {{ player.name }} is over.
 
@@ -34,6 +41,8 @@ parameterMapping:
     description: you, the one ending it
   - type: dynamic
     name: asReason
+    slot: reason
+    kind: text
     description: "one specific sentence naming why, in your own voice. Recorded in the player's romance journal."
 
 eligibilityRules:

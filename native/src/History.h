@@ -40,6 +40,25 @@ namespace SNRom::History {
     // a bond with none.
     nlohmann::json Recent(std::int32_t a_formId);
 
+    // WHAT TALK HAS LATELY BEEN PAID FOR (2.8), as a JSON array of { what,
+    // when }, newest first: conversations and marked moments of the last three
+    // game days, five at most. For the talk judge: a diary written afterwards
+    // tells an evening again, and it was paid twice (2026-12-29).
+    std::string AlreadyWeighed(std::int32_t a_formId);
+
+    // ONE MOMENT COUNTS ONCE (2.8). A character may answer the same words
+    // twice, and mark them both times: seen in play 2026-12-30, 45 points and
+    // then 65 for one sentence, 16 seconds apart. SkyrimNet writes the second
+    // reason with the first in front of it, so it comes back nearly word for
+    // word. What was already given for a_reason in the last kSameDays, in the
+    // direction of a_delta, or 0 when this is something new.
+    std::int32_t SameMoment(std::int32_t a_formId, const std::string& a_reason, std::int32_t a_delta);
+
+    // After the rest of such a moment was paid: its newest change goes into
+    // the first one's, so the history says it once, at the full value. False
+    // when the newest is no retelling of a change of its own kind.
+    bool JoinMoment(std::int32_t a_formId);
+
     // UNDO ONE CHANGE (the author, 2026-10-25). The player deleted the
     // SkyrimNet events of an accident (a shout that hurt Illdi) to undo it,
     // and the bond's history still held what it cost. Removes the change at
@@ -53,6 +72,10 @@ namespace SNRom::History {
     // The game day of the bond's oldest kept change, for an estimated join
     // date (Joined.h); nothing for a bond with none.
     std::optional<float> Oldest(std::int32_t a_formId);
+
+    // A child grew up into another body (2.8, GrownUp.h): their changes go
+    // with them. False when there were none, or a_to has its own.
+    bool Move(std::uint32_t a_from, std::uint32_t a_to);
 
     // The co-save (Cosave.cpp dispatches to these). Load reads one record's
     // body after its header; Revert empties the history.

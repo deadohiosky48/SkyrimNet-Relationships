@@ -26,6 +26,7 @@
   "act.notFollowing": "{0} nem utazik veled.",
   "act.notMarried": "A Relationships nyilvántartása szerint {0} nem a házastársad.",
   "act.notNear": "{0} nincs a közeledben.",
+  "act.notWalking": "{0} most nem sétál veled.",
   "act.replaceBlocks": "{0} bio blokk lekerült róla: {1}. A jellem újraíródik, az új blokkok a válasszal érkeznek.",
   "act.replaceLeft": "Még rajta vannak, vedd le őket a SeverActionsben, ha nem kellenek: {0}.",
   "act.replaceNoBlocks": "{0} jelleme újraíródik. Ebben a játékban a bio blokkokat nem kezeljük, így semmi nem cserélődött.",
@@ -36,6 +37,7 @@
   "act.undo.done": "Visszavonva. {0} {1} ponton áll, mintha meg sem történt volna.",
   "act.undo.gone": "Ez a változás már nem úgy szerepel {0} történetében, ahogy meg volt jelenítve. Nyisd meg újra a panelt, és próbáld meg még egyszer.",
   "act.undo.needsDll": "Egy változás visszavonásához ugyanannak a kiadásnak a Relationships DLL-je kell.",
+  "act.walkEnded": "Véget ért a közös sétátok: {0}.",
   "act.write": "Írás",
   "action.adoptLegacyStore.confirm": "Ez a mentés átveszi a fő tárolót. Ha egy másik mentésé, az a következő betöltéskor sajátot kap.",
   "action.adoptLegacyStore.help": "Visszaállítja ezt a mentést az eredeti tárolóra, és magáénak tekinti. Visszavonja a fenti műveletet.",
@@ -61,6 +63,8 @@
   "action.elsewhere.label": "Házasság a saját modjukra bízva",
   "action.elsewhere.labelOff": "A Relationships intézze a házasságukat",
   "action.elsewhere.needs": "Semmi: bárhol működik, ahol vannak.",
+  "action.endWalk.help": "Melletted sétál.",
+  "action.endWalk.label": "Séta befejezése",
   "action.enrollActor.help": "Köteléket kezd azzal, akit néztél, amikor ezt megnyitottad, akár követ, akár nem. A jelleme megíródik, a múltja pedig beolvasódik a következő percekben.",
   "action.enrollActor.label": "Felvétel",
   "action.enrollActor.needs": "A célkeresztedben volt, amikor megnyitottad a panelt.",
@@ -441,6 +445,7 @@
   "detail.joined.real": "{0} a te órád szerint",
   "detail.joined.unknown": "A dátumok mentése előttről",
   "detail.lastFollowing": "Utoljára követett",
+  "detail.lastTogether": "Legutóbb együtt",
   "detail.marasRuns": "A MARAS kezeli a házasságot, amíg a házasságait át nem hozod. Hozd át őket a Végigjátszás javításai között, és indítsd újra a játékot: ezután a Relationships kezeli a házasságot, a MARAS pedig félreáll, még ha telepítve is marad. Utána a MARAS eltávolítása a tiszta befejezés.",
   "detail.marriageElsewhere": "A saját modjukra bízva: a Relationships nem kínál lánykérést, jegyességet vagy esküvőt, és rögzíti a házasságot, amint a játék is.",
   "detail.marriageSection": "Házasság",
@@ -866,6 +871,7 @@
   "trait.ardor.value": "{0} ({1}/4)",
   "trait.basis.inferred": "feltételezett",
   "trait.basis.unknown": "ismeretlen",
+  "trait.child": "Gyermek. A jelleme akkor íródik meg, ha felnő.",
   "trait.drawnTo": "Vonzódik",
   "trait.exclusivity": "Kizárólagosság",
   "trait.exclusivity.value": "{0} ({1}/100)",
@@ -945,5 +951,6 @@
   "tree.you": "Te",
   "tree.youAnd": "Te és {0}",
   "tree.zoomIn": "Nagyítás",
-  "tree.zoomOut": "Kicsinyítés"
+  "tree.zoomOut": "Kicsinyítés",
+  "walk.hint": "{0} melletted sétál. Ha elég volt, mondd meg, vagy fejezd be a sétát az adatlapon."
 }

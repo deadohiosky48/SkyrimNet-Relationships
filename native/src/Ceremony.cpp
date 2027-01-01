@@ -8,6 +8,8 @@
 #include "Notices.h"
 #include "Painting.h"
 #include "PlanJudge.h"
+#include "Together.h"
+#include "Walk.h"
 #include "Settings.h"
 #include "WeddingPlan.h"
 
@@ -1070,6 +1072,9 @@ namespace SNRom::Ceremony {
             SKSE::GetTaskInterface()->AddTask([speaker, target, line]() {
                 Heard(speaker, target, line);
                 PlanJudge::Heard(speaker, target, line);
+                Walk::Heard(speaker, target, line.size());
+                // 2.8: the player and someone spoke to each other.
+                Together::Said(speaker, target);
             });
         }
 
@@ -1390,19 +1395,49 @@ namespace SNRom::Ceremony {
     bool KissOStim(RE::Actor* a_from, RE::Actor* a_to) {
         auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
         if (!vm || !a_from || !a_to || !vm->TypeIsValid("TTON_OStimIntegration")) {
-            SKSE::log::info("Ceremony: OStimNet is not installed; no OStim kiss");
+            SKSE::log::info("OStimNet is not installed; no OStim kiss");
             return false;
         }
-        // StartOStimCaring(initiator, participant, actions, intent, main, secondary):
-        // the scene itself, as its StartCareScene action plays it once the
-        // player has confirmed and its judge has agreed.
-        auto* args = RE::MakeFunctionArguments(std::move(a_from), std::move(a_to), RE::BSFixedString("kissing"),
-                                               RE::BSFixedString("romantic"), static_cast<RE::Actor*>(nullptr),
-                                               static_cast<RE::Actor*>(nullptr));
+        // StartOStimCaring(initiator, participant, actions, intent, main,
+        // secondary, reasoning): the scene itself, as its StartCareScene action
+        // plays it once the player has confirmed and its judge has agreed.
+        // ITS LENGTH CHANGES between versions (4 in 2.4, 7 in 2.12), and the
+        // game refuses a call with any other number of arguments, so it is
+        // asked for how many it takes.
+        std::uint32_t takes = 0;
+        RE::BSTSmartPointer<RE::BSScript::ObjectTypeInfo> type;
+        if (vm->GetScriptObjectType("TTON_OStimIntegration", type) && type) {
+            const auto* functions = type->GetGlobalFuncIter();
+            for (std::uint32_t i = 0; functions && i < type->GetNumGlobalFuncs(); ++i) {
+                const auto& function = functions[i].func;
+                if (function && _stricmp(function->GetName().c_str(), "StartOStimCaring") == 0) {
+                    takes = function->GetParamCount();
+                }
+            }
+        }
+        auto* none = static_cast<RE::Actor*>(nullptr);
+        const RE::BSFixedString what{ "kissing" };
+        const RE::BSFixedString intent{ "romantic" };
+        RE::BSScript::IFunctionArguments* args = nullptr;
+        if (takes == 4) {
+            args = RE::MakeFunctionArguments(std::move(a_from), std::move(a_to), RE::BSFixedString(what),
+                                             RE::BSFixedString(intent));
+        } else if (takes == 6) {
+            args = RE::MakeFunctionArguments(std::move(a_from), std::move(a_to), RE::BSFixedString(what),
+                                             RE::BSFixedString(intent), std::move(none), static_cast<RE::Actor*>(nullptr));
+        } else if (takes == 7) {
+            args = RE::MakeFunctionArguments(std::move(a_from), std::move(a_to), RE::BSFixedString(what),
+                                             RE::BSFixedString(intent), std::move(none), static_cast<RE::Actor*>(nullptr),
+                                             RE::BSFixedString(""));
+        } else {
+            SKSE::log::warn("OStimNet's StartOStimCaring takes {} arguments, which this version does not know; no kiss",
+                            takes);
+            return false;
+        }
         RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
         const bool sent = vm->DispatchStaticCall("TTON_OStimIntegration", "StartOStimCaring", args, callback);
         delete args;
-        SKSE::log::info("Ceremony: OStimNet asked for a kiss{}", sent ? "" : " (the call failed)");
+        SKSE::log::info("OStimNet asked for a kiss ({} arguments){}", takes, sent ? "" : " (the call failed)");
         return sent;
     }
 

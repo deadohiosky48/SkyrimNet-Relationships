@@ -11,20 +11,36 @@
 {# 29.1 rc2 the action list sits in the cached system message, and these     #}
 {# lines, mid-bio, lost to it: Senna settled six things in seven replies and #}
 {# wrote no ACTION line for any.                                             #}
+{# SKYRIMNET 1.5 HAS NO ACTION LINE (Actions v2): the reply ends with a       #}
+{# <game_action> tag naming an action by its label, and text about ours goes #}
+{# in task/, which it prints last (0810_relationships_actions). So the parts #}
+{# here about the Wedding and Marriage actions are for 1.4 alone; the rest   #}
+{# is for both. Change what one of them says, and look at the other.         #}
 {# ══════════════════════════════════════════════════════════════════════════ #}
 {% if not is_player(npc.UUID) %}
 {% if is_plugin_loaded("SNRom_Integration.esl") or is_plugin_loaded("SNRom_Integration.esp") %}
 {% set snrom_rom = get_romance(npc.UUID) %}
+{# HEADERS FROM 1.5 (its layout reads text without one as the end of the
+   section above; `detail` is passed from there on). 1.4 reads as it did. #}
+{% set snrom_v15 = default(actions_v2_enabled, false) or default(detail, "") != "" %}
 {# THE NUMBERS UNSAID (from the end of 0330, wpm88). #}
 {% if snrom_rom and default(snrom_rom.enrolled, false) %}
 
+{% if snrom_v15 %}
+## What You Keep Unsaid
+{% endif %}
 Do not state your tier, your points, or any number about your bond with {{ player.name }}. Do not announce the state of the relationship. Let it show in your manner, what you notice, what you assume you are allowed to say.
 {% endif %}
 {% if render_mode == "full" %}
-{% set snrom_embed = default(embed_actions_in_dialogue, false) and exists("eligible_actions") %}
+{% set snrom_embed = default(embed_actions_in_dialogue, false) and not default(actions_v2_enabled, false) and exists("eligible_actions") %}
 {% set snrom_wedding = false %}
 {% set snrom_marriage = false %}
 {% if snrom_embed %}{% for a in eligible_actions %}{% if a.name == "Wedding" %}{% set snrom_wedding = true %}{% elif a.name == "Marriage" %}{% set snrom_marriage = true %}{% endif %}{% endfor %}{% endif %}
+{# ── A walk they are on (2.8), for 1.4; 1.5 has it in 0810 ── #}
+{% if not snrom_v15 and snrom_rom and default(snrom_rom.walking, 0) == 1 %}
+
+You are out walking side by side with {{ player.name }}, and it goes on while you talk. When one of you says it is enough, that is the WalkTogetherEnd action. "Thank you for the walk", "let's end our walk here" and "goodbye" all say so, and then it comes before any other action.
+{% endif %}
 {# ── The hired planner: the next question, and marks (from 0332, wpm88) ── #}
 {% set snrom_planner = false %}
 {% set snrom_wp = get_wedding_planner(npc.UUID) %}
@@ -32,6 +48,9 @@ Do not state your tier, your points, or any number about your bond with {{ playe
 {% for c in snrom_wp.couples %}
 {% if default(c.hired, 0) == 1 %}
 {% set snrom_planner = true %}
+{% if snrom_v15 %}
+## The Wedding You Are Planning
+{% endif %}
 {# STAND HERE IS A MARK (seen in play, wpm61): "Danica, I want you to stand
    here" chose no action, and "And then I will stand here" was not taken as
    wedding business at all. #}
@@ -107,8 +126,10 @@ A divorce has been asked for between you and {{ player.name }}. If either of you
 
 If {{ player.name }} asks you, as one who can end a marriage, to grant them a divorce from someone else they are married to, or has just answered what you asked about it, choose one of two replies:
 - ASK FIRST, when there is something you must know and you have not asked it yet: "what did they do?", "tell me what happened". Then write NO ACTION line, whatever else you say: the petition is not heard until they have answered. Ask only once; when they have answered, well or badly, hear it.
-- HEAR IT. Show what you make of it - trust, doubt, sorrow - and that you are weighing it as you speak. Your ruling is your very next words, to them, where you both stand: never put it off to later tonight, to tomorrow or to court. Ask them for nothing more, for they cannot answer before it comes. End this reply with `ACTION: Marriage PARAMS: {"intent": "I hear {{ player.name }}'s petition to divorce <the spouse's name>"}`.
+- HEAR IT. Show what you make of it - trust, doubt, sorrow - and that you are weighing it as you speak. Your ruling is your very next words, to them, where you both stand: never put it off to later tonight, to tomorrow or to court. Ask them for nothing more, for they cannot answer before it comes. End this reply with `ACTION: Marriage PARAMS: {"intent": "I hear {{ player.name }}'s petition to divorce <which of {{ player.name }}'s own spouses>"}`.
 Never both in one reply. Either way, this reply is not the ruling: neither grant nor refuse it yet, and promise neither. If you will not hear it at all, say so, and leave the action out.
+{# Their own marriage only (wpm157); task/0810 has why. #}
+All of that is for a marriage of {{ player.name }}'s own. When two other people want their marriage ended, whoever brought them to you, hear them and rule on it yourself, in your own words: that needs no action, and the Marriage action is never for it.
 {% endif %}
 {% endif %}
 {# ── A wedding under way: this step (from 0331 and 0330, wpm88) ──────────
@@ -127,6 +148,9 @@ Never both in one reply. Either way, this reply is not the ruling: neither grant
 {% set them = default(off.marrying, "your betrothed") %}
 {% set step = off.ceremony %}
 
+{% if snrom_v15 %}
+## The Wedding, Now
+{% endif %}
 {% if step == 10 %}
 Now: everyone has gathered. Address them all, in your own words: why they are here, and who is being married. Do not ask for vows yet.
 {% elif step == 11 %}
@@ -160,6 +184,9 @@ Now: both {{ player.name }} and {{ them }} have said yes. Pronounce them married
 {% set wed = default(snrom_rom.marriage.ceremony, 0) %}
 {% set wed_by = default(snrom_rom.marriage.ceremonyOfficiant, "the officiant") %}
 
+{% if snrom_v15 %}
+## The Wedding, Now
+{% endif %}
 {% if wed == 10 %}
 Now: {{ wed_by }} is addressing everyone gathered for your wedding. Listen; it is not your turn yet.
 {% elif wed == 11 %}

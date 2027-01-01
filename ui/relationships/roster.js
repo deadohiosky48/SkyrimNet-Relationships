@@ -482,7 +482,9 @@
     // they feel.
     var romanticAxis = b.state !== "foreclosed";
     setChip(p.intimacy, romanticAxis ? L.INTIMACY[t.intimacy] : "—", romanticAxis ? dflt : " is-na", romanticAxis ? dfltHint : naHint);
-    setChip(p.ardor, L.ARDOR[t.ardor], dflt, dfltHint);
+    // A child holds no character (2.8): nothing of love, defaults included.
+    var noTraits = t.child && !t.authored;
+    setChip(p.ardor, noTraits ? "—" : L.ARDOR[t.ardor], noTraits ? " is-na" : dflt, noTraits ? naHint : dfltHint);
     setChip(p.exclusivity, romanticAxis ? L.exclusivityWord(t.exclusivity) + " " + t.exclusivity : "—", romanticAxis ? dflt : " is-na", romanticAxis ? dfltHint : naHint);
     var o = L.orientationChip(t);
     setChip(p.orientation, romanticAxis ? o.text : "—", romanticAxis ? dflt : " is-na", romanticAxis ? (dfltHint || o.hint) : naHint);

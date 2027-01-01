@@ -37,6 +37,7 @@ namespace SNRom::SAHold {
         kReception = 2,  // staying for the reception
         kWatching = 4,   // at the wedding: watching, the officiant, the betrothed
         kBrought = 8,    // a companion brought along to the wedding
+        kWalking = 16,   // walking beside the player (2.8)
         kAll = 0xFFFFFFFFu,
     };
 

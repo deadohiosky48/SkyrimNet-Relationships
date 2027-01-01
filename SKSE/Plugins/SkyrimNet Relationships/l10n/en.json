@@ -26,6 +26,7 @@
   "act.notFollowing": "{0} is not travelling with you.",
   "act.notMarried": "{0} is not married to you in Relationships' record.",
   "act.notNear": "{0} is not near you.",
+  "act.notWalking": "{0} is not walking with you now.",
   "act.replaceBlocks": "Took {0} bio blocks off {1}. Their character is being written again, and new blocks follow when the answer comes back.",
   "act.replaceLeft": "Still on, to take off in SeverActions if you want them gone: {0}.",
   "act.replaceNoBlocks": "Writing {0}'s character again. Bio blocks are not managed in this game, so none were replaced.",
@@ -36,6 +37,7 @@
   "act.undo.done": "Undone. {0} is at {1} points, as if it never happened.",
   "act.undo.gone": "That change is no longer in {0}'s history as it was shown. Open the dashboard again and try once more.",
   "act.undo.needsDll": "Undoing a change needs the Relationships DLL from the same release.",
+  "act.walkEnded": "Your walk with {0} is over.",
   "act.write": "Write",
   "action.adoptLegacyStore.confirm": "This playthrough claims the main store. If another playthrough owns it, that one will get a store of its own the next time it loads.",
   "action.adoptLegacyStore.help": "Reattaches this playthrough to the original store and claims it. Undoes the action above.",
@@ -61,6 +63,8 @@
   "action.elsewhere.label": "Leave marriage to their own mod",
   "action.elsewhere.labelOff": "Let Relationships handle their marriage",
   "action.elsewhere.needs": "Nothing: works wherever they are.",
+  "action.endWalk.help": "Walking side by side with you.",
+  "action.endWalk.label": "End the walk",
   "action.enrollActor.help": "Starts a bond with the person you were looking at when you opened this, following you or not. Their character is written and their record read over the next few minutes.",
   "action.enrollActor.label": "Enroll",
   "action.enrollActor.needs": "They were under your crosshair when the dashboard opened.",
@@ -441,6 +445,7 @@
   "detail.joined.real": "{0} on your clock",
   "detail.joined.unknown": "Before join dates were kept",
   "detail.lastFollowing": "Last following",
+  "detail.lastTogether": "Last time together",
   "detail.marasRuns": "MARAS runs marriage until its marriages are brought over. Import them from Playthrough repairs and restart the game: Relationships then runs marriage, and MARAS is set aside even while it stays installed. Removing MARAS afterwards is the clean finish.",
   "detail.marriageElsewhere": "Left to their own mod: Relationships offers no proposal, engagement or wedding, and records their marriage once the game does.",
   "detail.marriageSection": "Marriage",
@@ -866,6 +871,7 @@
   "trait.ardor.value": "{0} ({1} of 4)",
   "trait.basis.inferred": "inferred",
   "trait.basis.unknown": "unknown",
+  "trait.child": "A child. Their character is written once they are grown.",
   "trait.drawnTo": "Drawn to",
   "trait.exclusivity": "Exclusivity",
   "trait.exclusivity.value": "{0} ({1} of 100)",
@@ -945,5 +951,6 @@
   "tree.you": "You",
   "tree.youAnd": "You and {0}",
   "tree.zoomIn": "Zoom in",
-  "tree.zoomOut": "Zoom out"
+  "tree.zoomOut": "Zoom out",
+  "walk.hint": "{0} walks beside you. When you have had enough, tell them, or end it on their card."
 }

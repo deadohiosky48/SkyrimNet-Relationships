@@ -82,6 +82,8 @@
         f[0].kin = { generation: f[1], adopted: f[2] };
         f[0].subject.sex = f[3];
       });
+      // ?walk=Name: walking side by side with the player (2.8), until ended.
+      if (params.walk) s.bonds.forEach(function (b) { if (b.subject.name === params.walk) b.walking = true; });
       push("snapshot", s);
     }
     function answer(id, ok, message) { push("result", { ok: ok, message: message }, { re: id }); }
@@ -213,6 +215,11 @@
         }
         later(80, pushSnapshot);
         return [true, "Repair written for " + b.subject.name + "."];
+      },
+      EndWalk: function (b) {
+        params.walk = "";
+        later(80, pushSnapshot);
+        return [true, "Your walk with " + b.subject.name + " is over."];
       },
       ClearAddress: function (b) {
         b.prose.address = "";

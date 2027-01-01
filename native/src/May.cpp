@@ -4,6 +4,7 @@
 
 #include "Divorce.h"
 #include "Marriage.h"
+#include "Walk.h"
 
 #include <atomic>
 #include <chrono>
@@ -81,7 +82,8 @@ namespace SNRom::May {
         // married to whose petition may be heard now: not within the wait
         // after a refusal or a delay (Divorce::MayPetition).
         // Never their own marriage: a jarl married to the player (Laila,
-        // wpm117) hears anyone's petition but her own (SpouseNamed skips her).
+        // wpm117) hears anyone's petition but her own (DivorceSpouseNamed
+        // skips her).
         bool Petition(std::uint32_t a_judge) {
             for (const auto state : { Marriage::State::kMarried, Marriage::State::kSeparated }) {
                 for (const auto id : Marriage::WithState(state)) {
@@ -94,14 +96,25 @@ namespace SNRom::May {
             return false;
         }
 
+        // WalkTogether: nothing in the way of setting off now (Walk.h).
+        bool WalkTogether(std::uint32_t a_id) {
+            return Walk::WhyNot(a_id).empty();
+        }
+
+        // WalkTogetherEnd: only for whoever is walking with the player.
+        bool WalkTogetherEnd(std::uint32_t a_id) {
+            return a_id != 0 && Walk::With() == a_id;
+        }
+
         using RuleFn = bool (*)(std::uint32_t);
         const std::map<std::string, RuleFn, std::less<>> kRules{
             { "MarriageWantDivorce", WantDivorce },   { "MarriageDivorceAgree", DivorceAgree },
             { "MarriageDivorceRefuse", DivorceRefuse }, { "MarriageReconcile", Reconcile },
-            { "DivorcePetition", Petition },
+            { "DivorcePetition", Petition },          { "WalkTogether", WalkTogether },
+            { "WalkTogetherEnd", WalkTogetherEnd },
         };
 
-        // ---- logging (test build; stripped when validated) -----------------
+        // ---- logging, at debug level ---------------------------------------
         // One line when an (actor, action) answer changes, not per call; and
         // the calls per minute, to see the cost.
         std::mutex                                             g_logLock;
@@ -114,7 +127,7 @@ namespace SNRom::May {
             ++g_calls;
             const auto now = std::chrono::steady_clock::now();
             if (now - g_since >= std::chrono::minutes{ 1 }) {
-                SKSE::log::info("snrom_may: {} calls in the last minute", g_calls);
+                SKSE::log::debug("snrom_may: {} calls in the last minute", g_calls);
                 g_calls = 0;
                 g_since = now;
             }
@@ -122,7 +135,7 @@ namespace SNRom::May {
             const auto it = g_last.find(key);
             if (it == g_last.end() || it->second != a_may) {
                 g_last[key] = a_may;
-                SKSE::log::info("snrom_may: {:08X} {} -> {}{}", a_formId, a_action, a_may ? "yes" : "no",
+                SKSE::log::debug("snrom_may: {:08X} {} -> {}{}", a_formId, a_action, a_may ? "yes" : "no",
                                 a_known ? "" : " (not in the table: its faction rules decide)");
             }
         }

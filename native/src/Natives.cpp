@@ -16,6 +16,7 @@
 #include "FactionBlock.h"
 #include "History.h"
 #include "Joined.h"
+#include "Leaning.h"
 #include "Hotkey.h"
 #include "Notices.h"
 #include "Officiant.h"
@@ -25,6 +26,11 @@
 #include "RingCatalog.h"
 #include "Settings.h"
 #include "SkyrimNetLink.h"
+#include "Stories.h"
+#include "SpouseName.h"
+#include "Together.h"
+#include "Upbringing.h"
+#include "Walk.h"
 
 #include <algorithm>
 #include <cctype>
@@ -518,6 +524,8 @@ namespace SNRom::Natives {
         // VERSION 45 (2.7): the day they joined (Joined.h). No frame: the
         // calendar's globals and our own map, as RecordChange reads them.
         bool NoteJoined(RE::StaticFunctionTag*, RE::Actor* a_actor) {
+            // The clock of moments together starts with the bond (2.8).
+            Together::Begin(static_cast<std::uint32_t>(FormIdOf(a_actor)));
             return Joined::Note(FormIdOf(a_actor));
         }
 
@@ -868,6 +876,24 @@ namespace SNRom::Natives {
             }
             Divorce::Rule(id, static_cast<Divorce::Verdict>(a_verdict), SideOf(a_petitioner), FormIdOfActor(a_judge),
                           a_waitDays, std::move(a_reason), std::move(a_grievance));
+        }
+        // v53: the player's spouse a petition names, married or separated, and
+        // never the judge; None when it names no spouse (SpouseName.h).
+        RE::Actor* DivorceSpouseNamed(RE::StaticFunctionTag*, std::string a_name, RE::Actor* a_judge) {
+            std::vector<RE::Actor*>  spouses;
+            std::vector<std::string> names;
+            for (const auto state : { Marriage::State::kMarried, Marriage::State::kSeparated }) {
+                for (const auto id : Marriage::WithState(state)) {
+                    auto*       actor = RE::TESForm::LookupByID<RE::Actor>(static_cast<RE::FormID>(id));
+                    const char* name = actor && actor != a_judge ? actor->GetDisplayFullName() : nullptr;
+                    if (name && *name) {
+                        spouses.push_back(actor);
+                        names.emplace_back(name);
+                    }
+                }
+            }
+            const int at = SpouseName::Which(a_name, names);
+            return at >= 0 ? spouses[static_cast<std::size_t>(at)] : nullptr;
         }
         std::string DivorceMayPetition(RE::StaticFunctionTag*, RE::Actor* a_spouse) {
             const auto id = FormIdOfActor(a_spouse);
@@ -1225,6 +1251,84 @@ namespace SNRom::Natives {
             Api::SelfTest();
         }
 
+        // VERSION 47 (2.8). MAIN THREAD, ALL: factions, records, positions.
+        void TogetherNote(RE::StaticFunctionTag*, RE::Actor* a_actor, std::string a_kind) {
+            if (a_actor) {
+                Together::Note(a_actor->GetFormID(), a_kind.c_str());
+            }
+        }
+
+        // VERSION 51 (2.8). MAIN THREAD: IntelEngine is asked.
+        bool QuestionWaits(RE::StaticFunctionTag*, RE::Actor* a_actor) {
+            return a_actor && !Stories::WhyNoQuestion(a_actor->GetFormID()).empty();
+        }
+
+        void UpbringingTick(RE::StaticFunctionTag*, std::string a_variant, std::string a_language) {
+            Upbringing::Tick(std::move(a_variant), std::move(a_language));
+        }
+
+        // VERSION 48 (2.8). MAIN THREAD, ALL.
+        std::string AlreadyWeighed(RE::StaticFunctionTag*, RE::Actor* a_actor) {
+            return a_actor ? History::AlreadyWeighed(static_cast<std::int32_t>(a_actor->GetFormID())) : std::string("[]");
+        }
+
+        // VERSION 49 (2.8): one moment counts once (History.h).
+        std::int32_t SameMoment(RE::StaticFunctionTag*, RE::Actor* a_actor, std::string a_reason, std::int32_t a_delta) {
+            const auto id = FormIdOfActor(a_actor);
+            return id ? History::SameMoment(id, a_reason, a_delta) : 0;
+        }
+
+        bool JoinMoment(RE::StaticFunctionTag*, RE::Actor* a_actor) {
+            const auto id = FormIdOfActor(a_actor);
+            return id && History::JoinMoment(id);
+        }
+
+        // VERSION 50 (2.8): exclusivity where nothing says (Leaning.h). Someone
+        // no plugin defines is seeded by their id in this save.
+        std::int32_t NaturalLeaning(RE::StaticFunctionTag*, RE::Actor* a_actor) {
+            if (!a_actor) {
+                return 2;
+            }
+            const auto id = a_actor->GetFormID();
+            if ((id >> 24) == 0xFF) {
+                return Leaning::Draw("", id);
+            }
+            const auto* file = a_actor->GetFile(0);
+            const auto  local = (id >> 24) == 0xFE ? (id & 0xFFF) : (id & 0xFFFFFF);
+            return Leaning::Draw(file ? file->GetFilename() : std::string_view{}, local);
+        }
+
+        std::vector<RE::Actor*> ChildrenAmong(RE::StaticFunctionTag*, std::vector<RE::TESForm*> a_people) {
+            std::vector<RE::Actor*> out;
+            for (auto* form : a_people) {
+                auto* actor = form ? form->As<RE::Actor>() : nullptr;
+                if (actor && actor->IsChild()) {
+                    out.push_back(actor);
+                }
+            }
+            return out;
+        }
+
+        bool WalkHold(RE::StaticFunctionTag*, RE::Actor* a_actor, bool a_on) {
+            if (!a_actor) {
+                return false;
+            }
+            if (a_on) {
+                return SAHold::Hold(a_actor->GetFormID(), SAHold::kWalking);
+            }
+            SAHold::Release(a_actor->GetFormID(), SAHold::kWalking);
+            return true;
+        }
+
+        // VERSION 52 (2.8). MAIN THREAD: states, scenes, positions.
+        std::string WalkWhyNot(RE::StaticFunctionTag*, RE::Actor* a_actor) {
+            return Walk::WhyNot(a_actor ? a_actor->GetFormID() : 0u);
+        }
+
+        void WalkWatch(RE::StaticFunctionTag*, RE::Actor* a_actor) {
+            Walk::Watch(a_actor ? a_actor->GetFormID() : 0u);
+        }
+
         std::vector<RE::Actor*> ObserversNear(RE::StaticFunctionTag*, float a_range) {
             std::vector<RE::Actor*> out;
             static RE::TESFaction* bond = nullptr;
@@ -1350,6 +1454,7 @@ namespace SNRom::Natives {
             a_vm->RegisterFunction("DivorceConsent", kScript, DivorceConsent, true);
             a_vm->RegisterFunction("DivorceReconciled", kScript, DivorceReconciled, true);
             a_vm->RegisterFunction("DivorceRule", kScript, DivorceRule, true);
+            a_vm->RegisterFunction("DivorceSpouseNamed", kScript, DivorceSpouseNamed);
             a_vm->RegisterFunction("DivorceMayPetition", kScript, DivorceMayPetition, true);
             a_vm->RegisterFunction("DivorceConsentOf", kScript, DivorceConsentOf, true);
             a_vm->RegisterFunction("DivorceWishedBy", kScript, DivorceWishedBy, true);
@@ -1428,6 +1533,17 @@ namespace SNRom::Natives {
             a_vm->RegisterFunction("AskOpenEx", kScript, AskOpenEx, true);
             a_vm->RegisterFunction("AskPeek", kScript, AskPeek, true);
             a_vm->RegisterFunction("AskCancel", kScript, AskCancel, true);
+            a_vm->RegisterFunction("TogetherNote", kScript, TogetherNote);
+            a_vm->RegisterFunction("QuestionWaits", kScript, QuestionWaits);
+            a_vm->RegisterFunction("UpbringingTick", kScript, UpbringingTick);
+            a_vm->RegisterFunction("AlreadyWeighed", kScript, AlreadyWeighed);
+            a_vm->RegisterFunction("SameMoment", kScript, SameMoment);
+            a_vm->RegisterFunction("JoinMoment", kScript, JoinMoment);
+            a_vm->RegisterFunction("NaturalLeaning", kScript, NaturalLeaning);
+            a_vm->RegisterFunction("ChildrenAmong", kScript, ChildrenAmong);
+            a_vm->RegisterFunction("WalkHold", kScript, WalkHold);
+            a_vm->RegisterFunction("WalkWhyNot", kScript, WalkWhyNot);
+            a_vm->RegisterFunction("WalkWatch", kScript, WalkWatch);
             SKSE::log::info("Registered {} v{}: Version, SetDashboardHotkey, SetDeveloperView, SetDisplaySettings, "
                             "PutBondNumbers, PutBondText, DropBond, FormIdOf, PutPlaythrough, PutRefreshFacts, "
                             "RefreshDone, ActionArgs, ActionDone, CheckBond, RecordChange, Announce, ObserversNear, AppendLog, "
@@ -1445,7 +1561,7 @@ namespace SNRom::Natives {
                             "PlanSetFindable, PlanNear, PlanFindable, PlanTravelTo, BringToWedding, PlanMark, PlanSettleLayout, "
                             "PlanMarked, PlanGuestSide, PlanSideOf, PlanSideNamed, GuestSideOf, PlanSetAnchor, WeddingLetGo, "
                             "WeddingPlaces, WeddingPlacesClear, PlanToday, WeddingReception, MarasInstalled, PlanJudgeStart, PlanHeardField, PlanHeardDone, PlanSetDayAt, PlanPlaceHere, "
-                            "PlanHeardSpot, MarriageElsewhere, SetMarriageElsewhere, BlockedFactionOf, BodyLanguageLoaded, PlayerBodySignature, KissOStim, CeremonyKissPlaying, Divorce*, WeddingSA*, NoteJoined, NoteJoinedAbout, DaysKnown, ShareWaitDays",
+                            "PlanHeardSpot, MarriageElsewhere, SetMarriageElsewhere, BlockedFactionOf, BodyLanguageLoaded, PlayerBodySignature, KissOStim, CeremonyKissPlaying, Divorce*, WeddingSA*, NoteJoined, NoteJoinedAbout, DaysKnown, ShareWaitDays, TogetherNote, Upbringing*, Walk*, AlreadyWeighed, NaturalLeaning, ChildrenAmong, QuestionWaits",
                             kScript, kVersion);
             return true;
         });

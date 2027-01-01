@@ -1,4 +1,4 @@
-# SNRom — she raises the question of where the two of them stand.
+# SNRom — someone raises the question of where the two of them stand.
 #
 # Fired by SNRom_Bridge.OpenAsk via SendModEvent, a few seconds before the
 # choice box appears. The box carries only the PLAYER's half of the exchange;
@@ -33,14 +33,17 @@
 # conversation with an unrelated NPC, attributed to an actor nobody could find,
 # because it was replayed out of event history rather than generated.
 #
+# NO "HIS" OR "HER": whoever asks and whoever plays can be anyone. Until 2.8 this
+# said "in her own way" and "waiting for his answer" about everybody.
+#
 # So: state what happened, in as few words as carry it. Where a constraint
-# matters, encode it as a FACT rather than an order - "and is waiting for his
-# answer" does the work "do not resolve it" used to do, and survives being
+# matters, encode it as a FACT rather than an order - "and is waiting for
+# an answer" does the work "do not resolve it" used to do, and survives being
 # stored. Short also matters on its own: this text is read by every NPC in scene,
 # forever.
 
 name: "snrom_question_raised"
-description: "A follower who has reached the point of asking is raising, in her own words, where she and the player stand."
+description: "Someone who has reached the point of asking is raising, in their own words, where they and the player stand."
 
 eventCriteria:
   eventType: "mod_event"
@@ -53,9 +56,8 @@ eventCriteria:
 response:
   type: "direct_narration"
   content: |
-    {{ event_json.str_arg }} has just asked {{ player_name }} where the two of them
-    actually stand, in her own way and on her own terms, and is waiting for his
-    answer.
+    {{ event_json.str_arg }} has just asked {{ player_name }} outright where the two
+    of them actually stand, and is waiting for an answer.
 
 audience: "everyone"
 enabled: true

@@ -76,6 +76,17 @@ namespace SNRom::Joined {
         return it->second;
     }
 
+    bool Move(std::uint32_t a_from, std::uint32_t a_to) {
+        const std::scoped_lock lock{ g_lock };
+        if (!g_joined.contains(a_from) || g_joined.contains(a_to)) {
+            return false;
+        }
+        auto node = g_joined.extract(a_from);
+        node.key() = a_to;
+        g_joined.insert(std::move(node));
+        return true;
+    }
+
     std::int32_t DaysKnown(std::int32_t a_formId) {
         const auto record = Of(a_formId);
         if (!record) {

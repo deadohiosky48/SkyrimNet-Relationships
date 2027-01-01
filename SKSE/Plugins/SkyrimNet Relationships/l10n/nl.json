@@ -26,6 +26,7 @@
   "act.notFollowing": "{0} reist niet met je mee.",
   "act.notMarried": "{0} is volgens Relationships niet met je getrouwd.",
   "act.notNear": "{0} is niet bij je in de buurt.",
+  "act.notWalking": "{0} wandelt nu niet met je.",
   "act.replaceBlocks": "{0} bioblokken van {1} gehaald. Het karakter wordt opnieuw geschreven; nieuwe blokken volgen met het antwoord.",
   "act.replaceLeft": "Nog aanwezig, haal ze weg in SeverActions als je ze niet wilt: {0}.",
   "act.replaceNoBlocks": "Het karakter van {0} wordt opnieuw geschreven. Bioblokken worden in dit spel niet beheerd, dus er is niets vervangen.",
@@ -36,6 +37,7 @@
   "act.undo.done": "Ongedaan gemaakt. {0} staat op {1} punten, alsof het nooit gebeurd is.",
   "act.undo.gone": "Die wijziging staat niet meer in de geschiedenis van {0} zoals die werd getoond. Open het dashboard opnieuw en probeer het nog eens.",
   "act.undo.needsDll": "Een wijziging ongedaan maken vereist de Relationships-DLL van dezelfde versie.",
+  "act.walkEnded": "Je wandeling met {0} is voorbij.",
   "act.write": "Schrijven",
   "action.adoptLegacyStore.confirm": "Deze save neemt de hoofdopslag over. Als een andere save die bezit, krijgt die bij het volgende laden een eigen opslag.",
   "action.adoptLegacyStore.help": "Zet deze save terug op de oorspronkelijke opslag en claimt die. Maakt de actie hierboven ongedaan.",
@@ -61,6 +63,8 @@
   "action.elsewhere.label": "Huwelijk aan hun eigen mod overlaten",
   "action.elsewhere.labelOff": "Relationships hun huwelijk laten regelen",
   "action.elsewhere.needs": "Niets: werkt waar ze ook zijn.",
+  "action.endWalk.help": "Loopt naast je.",
+  "action.endWalk.label": "Wandeling beëindigen",
   "action.enrollActor.help": "Begint een band met wie je bekeek toen je dit opende, of die je nu volgt of niet. Het karakter wordt geschreven en de geschiedenis gelezen in de minuten daarna.",
   "action.enrollActor.label": "Inschrijven",
   "action.enrollActor.needs": "Stond in je vizier toen je het paneel opende.",
@@ -441,6 +445,7 @@
   "detail.joined.real": "{0} op je klok",
   "detail.joined.unknown": "Van voor datums werden bewaard",
   "detail.lastFollowing": "Volgde je voor het laatst",
+  "detail.lastTogether": "Laatst samen",
   "detail.marasRuns": "MARAS regelt het huwelijk tot zijn huwelijken zijn overgenomen. Neem ze over via Reparaties van de speelsessie en start het spel opnieuw: dan regelt Relationships het huwelijk en staat MARAS opzij, ook als het geïnstalleerd blijft. MARAS daarna verwijderen is de nette afronding.",
   "detail.marriageElsewhere": "Aan hun eigen mod overgelaten: Relationships biedt geen aanzoek, verloving of bruiloft aan, en legt het huwelijk vast zodra het spel dat doet.",
   "detail.marriageSection": "Huwelijk",
@@ -866,6 +871,7 @@
   "trait.ardor.value": "{0} ({1} van 4)",
   "trait.basis.inferred": "aangenomen",
   "trait.basis.unknown": "onbekend",
+  "trait.child": "Een kind. Het karakter wordt geschreven zodra het volwassen is.",
   "trait.drawnTo": "Aangetrokken tot",
   "trait.exclusivity": "Exclusiviteit",
   "trait.exclusivity.value": "{0} ({1} van 100)",
@@ -945,5 +951,6 @@
   "tree.you": "Jij",
   "tree.youAnd": "Jij en {0}",
   "tree.zoomIn": "Inzoomen",
-  "tree.zoomOut": "Uitzoomen"
+  "tree.zoomOut": "Uitzoomen",
+  "walk.hint": "{0} loopt naast je. Heb je er genoeg van, zeg het dan, of beëindig de wandeling op de kaart."
 }

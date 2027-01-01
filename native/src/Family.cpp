@@ -2,6 +2,7 @@
 
 #include "PCH.h"
 
+#include "Drift.h"
 #include "Marriage.h"
 #include "Settings.h"
 
@@ -103,7 +104,69 @@ namespace SNRom::Family {
         std::map<std::uint32_t, Kin> g_kin;
         std::size_t                  g_kinLogged = static_cast<std::size_t>(-1);
 
+        // KINSHIP'S PARENTS, WHERE THEY ARE NOW (2.8; the author, 2027-01-01):
+        // Fenja was in the tree twice, as a wife and as "other parent", with
+        // her three children under the second. Their records still had her id
+        // from before a mod was removed (Drift.h). Who a recorded id means, by
+        // the name recorded with it.
+        struct Moved {
+            std::uint32_t was = 0;
+            std::uint32_t now = 0;
+        };
+        std::mutex         g_movedLock;
+        std::vector<Moved> g_moved;   // found so far; the load order holds for a session
+
+        bool Called(std::uint32_t a_formId, const std::string& a_name) {
+            auto* actor = RE::TESForm::LookupByID<RE::Actor>(a_formId);
+            if (!actor) {
+                return false;
+            }
+            const char* name = actor->GetName();
+            const char* shown = actor->GetDisplayFullName();
+            return (name && _stricmp(name, a_name.c_str()) == 0) || (shown && _stricmp(shown, a_name.c_str()) == 0);
+        }
+
+        std::uint32_t WhereNow(std::uint32_t a_formId, const std::string& a_name) {
+            if (a_name.empty() || !Drift::CanMove(a_formId)) {
+                return a_formId;
+            }
+            {
+                const std::scoped_lock lock{ g_movedLock };
+                for (const auto& m : g_moved) {
+                    if (m.was == a_formId && Called(m.now, a_name)) {
+                        return m.now;
+                    }
+                }
+            }
+            auto* data = RE::TESDataHandler::GetSingleton();
+            if (!data) {
+                return a_formId;
+            }
+            const auto now = Drift::Now(a_formId, data->GetLoadedModCount(), data->GetLoadedLightModCount(),
+                                        [&](std::uint32_t a_at) { return Called(a_at, a_name); });
+            if (now != a_formId) {
+                const std::scoped_lock lock{ g_movedLock };
+                g_moved.push_back({ a_formId, now });
+                SKSE::log::info("Family: Kinship has {} as {:08X}, from another load order; they are {:08X} now", a_name,
+                                a_formId, now);
+            }
+            return now;
+        }
+
+        // Every id Kinship may have someone under: today's, then the old ones.
+        std::vector<std::uint32_t> KinshipIds(std::uint32_t a_formId) {
+            std::vector<std::uint32_t> out{ a_formId };
+            const std::scoped_lock     lock{ g_movedLock };
+            for (const auto& m : g_moved) {
+                if (m.now == a_formId && std::ranges::find(out, m.was) == out.end()) {
+                    out.push_back(m.was);
+                }
+            }
+            return out;
+        }
+
         // Every child Kinship records, parsed; empty without Kinship 1.10.
+        // Each parent's id is today's.
         nlohmann::json AllKinshipChildren() {
             Kinship();
             if (!g_kinship2) {
@@ -116,7 +179,21 @@ namespace SNRom::Family {
             }
             text.resize(need - 1);
             auto kids = nlohmann::json::parse(text, nullptr, false);
-            return kids.is_array() ? kids : nlohmann::json::array();
+            if (!kids.is_array()) {
+                return nlohmann::json::array();
+            }
+            for (auto& k : kids) {
+                if (!k.is_object()) {
+                    continue;
+                }
+                for (const auto& [id, name] : { std::pair{ "motherId", "mother" }, std::pair{ "fatherId", "father" } }) {
+                    const auto was = static_cast<std::uint32_t>(k.value(id, std::uint64_t{ 0 }));
+                    if (const auto now = WhereNow(was, k.value(name, std::string{})); now != was) {
+                        k[id] = now;
+                    }
+                }
+            }
+            return kids;
         }
     }
 
@@ -161,33 +238,34 @@ namespace SNRom::Family {
         std::set<std::string> kinNames;
         // Theirs with the player first: Kinship's.
         if (const auto* kin = Kinship()) {
-            const auto id = static_cast<std::uint32_t>(a_formId);
-            const auto need = kin->ChildrenWith(id, nullptr, 0);
-            std::string text(need, '\0');
-            if (need > 0 && kin->ChildrenWith(id, text.data(), need) == need) {
-                text.resize(need - 1);
-                const auto kids = nlohmann::json::parse(text, nullptr, false);
-                auto*      player = RE::PlayerCharacter::GetSingleton();
-                const char* you = player ? player->GetName() : nullptr;
-                if (kids.is_array()) {
-                    for (const auto& k : kids) {
-                        if (!k.is_object()) {
-                            continue;
+            for (const auto id : KinshipIds(static_cast<std::uint32_t>(a_formId))) {
+                const auto need = kin->ChildrenWith(id, nullptr, 0);
+                std::string text(need, '\0');
+                if (need > 0 && kin->ChildrenWith(id, text.data(), need) == need) {
+                    text.resize(need - 1);
+                    const auto kids = nlohmann::json::parse(text, nullptr, false);
+                    auto*      player = RE::PlayerCharacter::GetSingleton();
+                    const char* you = player ? player->GetName() : nullptr;
+                    if (kids.is_array()) {
+                        for (const auto& k : kids) {
+                            if (!k.is_object()) {
+                                continue;
+                            }
+                            const auto ref = static_cast<RE::FormID>(k.value("refId", std::uint64_t{ 0 }));
+                            auto*      body = ref ? RE::TESForm::LookupByID<RE::Actor>(ref) : nullptr;
+                            if (auto* npc = body ? body->GetActorBase() : nullptr) {
+                                kinBases.insert(npc->GetFormID());
+                            } else if (auto said = Lower(k.value("name", "")); !said.empty()) {
+                                kinNames.insert(std::move(said));
+                            }
+                            out["children"].push_back({ { "name", k.value("name", "") },
+                                                        { "child", k.value("child", "") },
+                                                        { "withPlayer", true },
+                                                        { "otherParent", you ? you : "" },
+                                                        { "stage", k.value("stage", -1) },
+                                                        { "adopted", k.value("adopted", false) },
+                                                        { "inWorld", k.value("inWorld", false) } });
                         }
-                        const auto ref = static_cast<RE::FormID>(k.value("refId", std::uint64_t{ 0 }));
-                        auto*      body = ref ? RE::TESForm::LookupByID<RE::Actor>(ref) : nullptr;
-                        if (auto* npc = body ? body->GetActorBase() : nullptr) {
-                            kinBases.insert(npc->GetFormID());
-                        } else if (auto said = Lower(k.value("name", "")); !said.empty()) {
-                            kinNames.insert(std::move(said));
-                        }
-                        out["children"].push_back({ { "name", k.value("name", "") },
-                                                    { "child", k.value("child", "") },
-                                                    { "withPlayer", true },
-                                                    { "otherParent", you ? you : "" },
-                                                    { "stage", k.value("stage", -1) },
-                                                    { "adopted", k.value("adopted", false) },
-                                                    { "inWorld", k.value("inWorld", false) } });
                     }
                 }
             }
@@ -220,20 +298,14 @@ namespace SNRom::Family {
         return out;
     }
 
+    nlohmann::json KinshipChildren() {
+        return AllKinshipChildren();
+    }
+
     nlohmann::json PlayerChildren() {
-        auto out = nlohmann::json::array();
-        Kinship();
-        if (!g_kinship2) {
-            return out;
-        }
-        const auto  need = g_kinship2->AllChildren(nullptr, 0);
-        std::string text(need, '\0');
-        if (need == 0 || g_kinship2->AllChildren(text.data(), need) != need) {
-            return out;
-        }
-        text.resize(need - 1);
-        const auto kids = nlohmann::json::parse(text, nullptr, false);
-        if (!kids.is_array()) {
+        auto       out = nlohmann::json::array();
+        const auto kids = KinshipChildren();
+        if (kids.empty()) {
             return out;
         }
         auto*       player = RE::PlayerCharacter::GetSingleton();
@@ -652,8 +724,16 @@ namespace SNRom::Family {
             const auto otherId = playerIsMother ? fatherId : motherId;
             const auto otherName = playerIsMother ? father : mother;
             std::size_t at = 0;
+            // Nobody at that id in this load order: still one branch, however
+            // many old ids their children's records hold.
+            const auto alike = std::ranges::find_if(partners, [&](const Partner& a_p) {
+                return otherId && a_p.formId && Drift::Alike(a_p.formId, otherId) && !otherName.empty() &&
+                       _stricmp(a_p.name.c_str(), otherName.c_str()) == 0;
+            });
             if (otherId && otherId != 0x14 && byId.contains(otherId)) {
                 at = byId[otherId];
+            } else if (alike != partners.end()) {
+                at = static_cast<std::size_t>(alike - partners.begin());
             } else if (otherId && otherId != 0x14) {
                 auto*       actor = RE::TESForm::LookupByID<RE::Actor>(static_cast<RE::FormID>(otherId));
                 const char* name = actor ? actor->GetName() : nullptr;
@@ -685,9 +765,10 @@ namespace SNRom::Family {
             // IN THE WORLD IS KINSHIP'S WORD (2.6; seen in play, the author,
             // 2026-11-05): Linde and Nina, adopted and at home, were drawn
             // "not yet in the world" because their references did not resolve
-            // from where the player stood. A reference in a cell that is not
-            // loaded need not be in memory; Kinship recording one is what
-            // having a body means, as the card's family list already says.
+            // from where the player stood. Their cell may not be loaded, or
+            // Kinship's id for them may be from another load order (as theirs
+            // were; found 2027-01-01). Kinship recording one is what having a
+            // body means, as the card's family list already says.
             // The reference is kept, so the card still opens.
             const bool inWorld = body != nullptr || k.value("inWorld", false);
             if (ref && !body && a_log) {

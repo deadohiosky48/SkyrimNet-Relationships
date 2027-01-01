@@ -50,6 +50,7 @@
       "following": true,
       "nearby": true,
       "lastFollowingAt": 214.36,
+      "lastTogether": 212.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 115.93
@@ -102,6 +103,7 @@
       "following": true,
       "nearby": true,
       "lastFollowingAt": 214.32,
+      "lastTogether": 211.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 213.77
@@ -154,6 +156,7 @@
       "following": false,
       "nearby": true,
       "lastFollowingAt": null,
+      "lastTogether": 210.37,
       "enrollment": {
         "by": "player",
         "joinedAt": 205.07
@@ -222,6 +225,7 @@
       "following": true,
       "nearby": true,
       "lastFollowingAt": 214.32,
+      "lastTogether": 209.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 194.13
@@ -297,6 +301,7 @@
       "following": true,
       "nearby": true,
       "lastFollowingAt": 214.37,
+      "lastTogether": 208.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 47.79
@@ -379,6 +384,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 184.75,
+      "lastTogether": 207.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 46.6
@@ -447,6 +453,7 @@
       "following": false,
       "nearby": false,
       "lastFollowingAt": 211.08,
+      "lastTogether": 206.37,
       "enrollment": {
         "by": "following",
         "joinedAt": 76.15

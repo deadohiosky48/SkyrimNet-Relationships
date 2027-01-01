@@ -50,6 +50,9 @@ namespace SNRom::SAHold {
             if (a_why & kGoing) {
                 return "on their way to the wedding";
             }
+            if (a_why & kWalking) {
+                return "walking with you";
+            }
             return "";
         }
 
@@ -60,7 +63,7 @@ namespace SNRom::SAHold {
             return name && *name ? name : "someone";
         }
 
-        // SA told, under the lock. Logged each time (test build).
+        // SA told, under the lock. Logged each time.
         bool Tell(std::uint32_t a_formId, Entry& a_entry) {
             if (!g_hold) {
                 return false;

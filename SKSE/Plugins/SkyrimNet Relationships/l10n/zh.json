@@ -26,6 +26,7 @@
   "act.notFollowing": "{0}没有与你同行。",
   "act.notMarried": "按 Relationships 的记录，{0}并未与你成婚。",
   "act.notNear": "{0}不在你附近。",
+  "act.notWalking": "{0}现在没有和你一起散步。",
   "act.replaceBlocks": "已从{1}身上移除 {0} 个简介区块。正在重写其性格，新区块会在回复到达时添加。",
   "act.replaceLeft": "仍然保留，如不需要请在 SeverActions 中移除：{0}。",
   "act.replaceNoBlocks": "正在重写{0}的性格。本游戏未管理简介区块，因此没有替换任何区块。",
@@ -36,6 +37,7 @@
   "act.undo.done": "已撤销。{0}现为 {1} 点，仿佛从未发生。",
   "act.undo.gone": "这项变化已不再以显示时的样子存在于{0}的往事中。请重新打开面板再试一次。",
   "act.undo.needsDll": "撤销变化需要同一版本的 Relationships DLL。",
+  "act.walkEnded": "你与{0}的散步结束了。",
   "act.write": "写入",
   "action.adoptLegacyStore.confirm": "此存档将接管主存储区。如果它属于另一个存档，那个存档会在下次加载时获得自己的存储区。",
   "action.adoptLegacyStore.help": "将此存档改回原始存储区并认领它。撤销上方的操作。",
@@ -61,6 +63,8 @@
   "action.elsewhere.label": "将婚姻交给对方自己的模组",
   "action.elsewhere.labelOff": "由 Relationships 负责其婚姻",
   "action.elsewhere.needs": "无：对方在哪里都可以。",
+  "action.endWalk.help": "正与你并肩而行。",
+  "action.endWalk.label": "结束散步",
   "action.enrollActor.help": "与你打开此面板时正在看的人建立羁绊，无论对方是否跟随你。几分钟内会写出其性格并读取其过往。",
   "action.enrollActor.label": "登记",
   "action.enrollActor.needs": "你打开面板时，对方在你的准星下。",
@@ -441,6 +445,7 @@
   "detail.joined.real": "现实时间 {0}",
   "detail.joined.unknown": "早于开始保存日期时",
   "detail.lastFollowing": "上次跟随你",
+  "detail.lastTogether": "上次相处",
   "detail.marasRuns": "在 MARAS 的婚姻导入之前，婚姻由 MARAS 掌管。请在存档修复中导入并重启游戏：之后婚姻由 Relationships 掌管，即使 MARAS 仍在安装，也会被搁置一旁。之后移除 MARAS 便是干净的收尾。",
   "detail.marriageElsewhere": "已交给对方自己的模组：Relationships 不提出求婚、订婚或婚礼，游戏一记录便登记这段婚姻。",
   "detail.marriageSection": "婚姻",
@@ -866,6 +871,7 @@
   "trait.ardor.value": "{0}（{1}/4）",
   "trait.basis.inferred": "推测",
   "trait.basis.unknown": "未知",
+  "trait.child": "孩子。其性格会在长大成人后撰写。",
   "trait.drawnTo": "吸引对象",
   "trait.exclusivity": "独占性",
   "trait.exclusivity.value": "{0}（{1}/100）",
@@ -945,5 +951,6 @@
   "tree.you": "你",
   "tree.youAnd": "你和{0}",
   "tree.zoomIn": "放大",
-  "tree.zoomOut": "缩小"
+  "tree.zoomOut": "缩小",
+  "walk.hint": "{0}正与你并肩而行。走够了，就告诉对方，或在其卡片上结束散步。"
 }

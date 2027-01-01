@@ -26,6 +26,7 @@
   "act.notFollowing": "{0} لا يسافر معك.",
   "act.notMarried": "{0} ليس متزوجًا منك في سجل Relationships.",
   "act.notNear": "{0} ليس قريبًا منك.",
+  "act.notWalking": "لا نزهة لك مع {0} الآن.",
   "act.replaceBlocks": "أُزيلت {0} من كتل السيرة عن {1}. تُعاد كتابة شخصيته، وتأتي الكتل الجديدة حين يصل الرد.",
   "act.replaceLeft": "ما زالت موجودة، أزلها في SeverActions إن أردت: {0}.",
   "act.replaceNoBlocks": "تُعاد كتابة شخصية {0}. كتل السيرة لا تُدار في هذه اللعبة، فلم يُستبدل شيء.",
@@ -36,6 +37,7 @@
   "act.undo.done": "تم التراجع. {0} عند {1} نقطة، كأن ذلك لم يحدث قط.",
   "act.undo.gone": "لم يعد هذا التغيير في تاريخ {0} كما عُرض. افتح اللوحة مجددًا وحاول مرة أخرى.",
   "act.undo.needsDll": "التراجع عن تغيير يحتاج DLL الخاص بـ Relationships من الإصدار نفسه.",
+  "act.walkEnded": "انتهت نزهتك مع {0}.",
   "act.write": "كتابة",
   "action.adoptLegacyStore.confirm": "يستولي هذا الحفظ على المخزن الرئيسي. إن كان لحفظ آخر، فسيحصل ذاك على مخزن خاص به عند تحميله التالي.",
   "action.adoptLegacyStore.help": "يعيد هذا الحفظ إلى المخزن الأصلي ويطالب به. يلغي الإجراء أعلاه.",
@@ -61,6 +63,8 @@
   "action.elsewhere.label": "ترك الزواج لمودّه الخاص",
   "action.elsewhere.labelOff": "أن يتولى Relationships زواجه",
   "action.elsewhere.needs": "لا شيء: يعمل أينما كان.",
+  "action.endWalk.help": "يسير إلى جانبك.",
+  "action.endWalk.label": "إنهاء النزهة",
   "action.enrollActor.help": "يبدأ رابطة مع من كنت تنظر إليه حين فتحت هذا، سواء كان يتبعك أم لا. تُكتب شخصيته ويُقرأ ماضيه خلال الدقائق التالية.",
   "action.enrollActor.label": "تسجيل",
   "action.enrollActor.needs": "كان في مرماك حين فتحت اللوحة.",
@@ -441,6 +445,7 @@
   "detail.joined.real": "{0} بحسب ساعتك",
   "detail.joined.unknown": "قبل حفظ التواريخ",
   "detail.lastFollowing": "آخر مرة تبعك",
+  "detail.lastTogether": "آخر وقت معًا",
   "detail.marasRuns": "يدير MARAS الزواج حتى تُستورد زيجاته. استوردها من إصلاحات اللعبة وأعد تشغيل اللعبة: عندئذ يدير Relationships الزواج، ويُنحّى MARAS جانبًا حتى لو بقي مثبتًا. وإزالة MARAS بعد ذلك هي الختام النظيف.",
   "detail.marriageElsewhere": "متروك لمودّه الخاص: لا يعرض Relationships خطبة ولا ارتباطًا ولا عرسًا، ويسجّل الزواج حالما تسجّله اللعبة.",
   "detail.marriageSection": "الزواج",
@@ -866,6 +871,7 @@
   "trait.ardor.value": "{0} ({1} من 4)",
   "trait.basis.inferred": "مفترض",
   "trait.basis.unknown": "غير معروف",
+  "trait.child": "طفل. تُكتب شخصيته حين يكبر.",
   "trait.drawnTo": "ينجذب إلى",
   "trait.exclusivity": "الاستئثار",
   "trait.exclusivity.value": "{0} ({1} من 100)",
@@ -945,5 +951,6 @@
   "tree.you": "أنت",
   "tree.youAnd": "أنت و{0}",
   "tree.zoomIn": "تكبير",
-  "tree.zoomOut": "تصغير"
+  "tree.zoomOut": "تصغير",
+  "walk.hint": "نزهتك مع {0} بدأت. حين تكتفي، قل ذلك، أو أنهِها من البطاقة."
 }

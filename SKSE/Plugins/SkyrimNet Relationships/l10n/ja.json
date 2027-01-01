@@ -26,6 +26,7 @@
   "act.notFollowing": "{0}はあなたと旅をしていません。",
   "act.notMarried": "Relationships の記録では、{0}はあなたと結婚していません。",
   "act.notNear": "{0}は近くにいません。",
+  "act.notWalking": "{0}は今、あなたと散歩していません。",
   "act.replaceBlocks": "{1}からバイオブロックを{0}個外しました。人物像を書き直し中で、新しいブロックは応答が届いたときに付きます。",
   "act.replaceLeft": "まだ付いています。不要なら SeverActions で外してください: {0}。",
   "act.replaceNoBlocks": "{0}の人物像を書き直しています。このゲームではバイオブロックを管理していないため、置き換えはありません。",
@@ -36,6 +37,7 @@
   "act.undo.done": "取り消しました。{0}は {1} ポイントです。何もなかったかのように。",
   "act.undo.gone": "その変更は、表示されたときの形では{0}の歴史にもうありません。ダッシュボードを開き直して、もう一度お試しください。",
   "act.undo.needsDll": "変更を取り消すには、同じリリースの Relationships DLL が必要です。",
+  "act.walkEnded": "{0}との散歩が終わりました。",
   "act.write": "書き込む",
   "action.adoptLegacyStore.confirm": "このセーブがメインの保存領域を引き継ぎます。別のセーブが所有している場合、そのセーブは次回のロード時に専用の領域を受け取ります。",
   "action.adoptLegacyStore.help": "このセーブを元の保存領域に戻し、所有権を得ます。上の操作を元に戻します。",
@@ -61,6 +63,8 @@
   "action.elsewhere.label": "結婚を相手自身のMODに任せる",
   "action.elsewhere.labelOff": "結婚をRelationshipsに任せる",
   "action.elsewhere.needs": "なし: 相手がどこにいても使えます。",
+  "action.endWalk.help": "あなたと並んで歩いています。",
+  "action.endWalk.label": "散歩を終える",
   "action.enrollActor.help": "これを開いたときに見ていた相手と、同行の有無にかかわらず絆を始めます。数分のうちに人物像が書かれ、過去が読み込まれます。",
   "action.enrollActor.label": "登録",
   "action.enrollActor.needs": "パネルを開いたとき照準の先にいた相手。",
@@ -441,6 +445,7 @@
   "detail.joined.real": "実際の時刻：{0}",
   "detail.joined.unknown": "日付の記録が始まる前",
   "detail.lastFollowing": "最後に同行した日",
+  "detail.lastTogether": "最後に一緒に過ごした時",
   "detail.marasRuns": "MARAS の結婚が取り込まれるまでは、MARAS が結婚を扱います。プレイスルーの修復から取り込み、ゲームを再起動してください。その後は Relationships が結婚を扱い、MARAS はインストールされたままでも脇に置かれます。その後 MARAS を外せば、きれいに終わります。",
   "detail.marriageElsewhere": "相手自身のMODに任せています: Relationshipsは求婚・婚約・結婚式を持ちかけず、ゲームが記録した時点で結婚を記録します。",
   "detail.marriageSection": "結婚",
@@ -866,6 +871,7 @@
   "trait.ardor.value": "{0}（{1}/4）",
   "trait.basis.inferred": "推測",
   "trait.basis.unknown": "不明",
+  "trait.child": "子どもです。人物像は大人になってから作成されます。",
   "trait.drawnTo": "惹かれる相手",
   "trait.exclusivity": "独占欲",
   "trait.exclusivity.value": "{0}（{1}/100）",
@@ -945,5 +951,6 @@
   "tree.you": "あなた",
   "tree.youAnd": "あなたと{0}",
   "tree.zoomIn": "拡大",
-  "tree.zoomOut": "縮小"
+  "tree.zoomOut": "縮小",
+  "walk.hint": "{0}があなたの隣を歩きます。終わりにしたいときは、そう伝えるか、カードから終えてください。"
 }

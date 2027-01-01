@@ -289,6 +289,11 @@ foreach ($k in $dllReads) {
 foreach ($k in $manifestKeys) {
     if ($cfgReads -notcontains $k -and $dllReads -notcontains $k) { Warn 'config' "$k advertised in manifest but never read - a setting that does nothing" }
 }
+if (Test-Path $manifest) {
+    $badRanges = @(& (Join-Path $PSScriptRoot 'manifest-ranges.ps1') -Manifest $manifest)
+    foreach ($r in $badRanges) { Fail 'config' $r }
+    if (-not $badRanges) { Ok 'config' 'every number setting can be put back to its default' }
+}
 Ok 'config' "$($cfgReads.Count) keys read, $($manifestKeys.Count) declared, $($settingsKeys.Count) in settings.yaml"
 
 # ---------------------------------------------------------------------------
@@ -344,6 +349,46 @@ foreach ($y in $actionYaml) {
     }
 }
 Ok 'decorator' "$($decorators.Count) registered, $($actionYaml.Count) action files scanned"
+
+# ---------------------------------------------------------------------------
+Section 'Actions - one file for both of SkyrimNet''s action systems'
+# 1.5 shows a character the LABELS and nothing else, and our cues in task/ quote
+# them. A label changed in one place only names an action that does not exist,
+# and the promise is lost with nothing logged. 1.4 reads customCategory instead.
+# ---------------------------------------------------------------------------
+$labels = @{}
+$twoWay = 0
+foreach ($y in $actionYaml) {
+    $text = Get-Content $y.FullName -Raw
+    if ($text -notmatch '(?m)^executionFunctionName:') { continue }   # a 1.4 category
+    $twoWay++
+    foreach ($k in 'customCategory', 'version', 'label', 'summary', 'category') {
+        # On purpose without one: the spark never once fired from inside a
+        # category, and a walk with a friend or a child belongs to none.
+        if ($k -eq 'customCategory' -and $y.BaseName -in 'RomanceBeginSpark', 'WalkTogether', 'WalkTogetherEnd') { continue }
+        if ($text -notmatch "(?m)^${k}:\s*\S") { Fail 'action' "$($y.Name): no $k - one of the two action systems will not take it" }
+    }
+    if ($text -match '(?m)^summary:\s*"([^"]*)"' -and $Matches[1].Length -gt 160) { Fail 'action' "$($y.Name): summary is over 160 characters" }
+    if ($text -match '(?m)^label:\s*(.+?)\s*$') {
+        if ($labels.ContainsKey($Matches[1])) { Fail 'action' "$($y.Name): label '$($Matches[1])' is also $($labels[$Matches[1]])'s" }
+        $labels[$Matches[1]] = $y.Name
+    }
+    foreach ($p in [regex]::Matches($text, '(?ms)^  - type: dynamic\r?\n(.*?)(?=^  - |^\S|\z)')) {
+        if ($p.Value -notmatch '(?m)^    slot:' -or $p.Value -notmatch '(?m)^    kind:') { Fail 'action' "$($y.Name): a dynamic parameter has no slot or no kind" }
+    }
+}
+foreach ($p in Get-ChildItem (Join-Path $prompts 'submodules\task') -Filter *.prompt -File -ErrorAction SilentlyContinue) {
+    $t = (Get-Content $p.FullName -Raw) -replace '(?s)\{#.*?#\}', ''
+    $quoted = @([regex]::Matches($t, '<game_action>\s*([^|<]+?)\s*(?:\||</game_action>)') | ForEach-Object { $_.Groups[1].Value })
+    $quoted += @([regex]::Matches($t, '`([a-z][a-z ]+)`') | ForEach-Object { $_.Groups[1].Value })
+    foreach ($q in ($quoted | Sort-Object -Unique)) {
+        if ($q -ne 'none' -and -not $labels.ContainsKey($q)) { Fail 'action' "$($p.Name): names '$q', which is no action's label" }
+    }
+    foreach ($n in ([regex]::Matches($t, 'a\.name == "(\w+)"') | ForEach-Object { $_.Groups[1].Value })) {
+        if (-not (Test-Path (Join-Path $cfg "actions\$n.yaml"))) { Fail 'action' "$($p.Name): looks for '$n', which is no action" }
+    }
+}
+Ok 'action' "$twoWay actions carry both systems' fields; the cues name real labels"
 
 # ---------------------------------------------------------------------------
 Section 'Prompts - section markers'

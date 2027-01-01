@@ -252,9 +252,17 @@
           "type": "boolean",
           "description": "Is3DLoaded(), the presence gate SNRom_Bridge.RequestSparkNow applies, read by SkyrimNetRelationships.dll from the engine when it builds the snapshot. The page greys out the actions that need it (actions.js, needsNearby)."
         },
+        "walking": {
+          "type": "boolean",
+          "description": "2.8: walking side by side with the player now (native/src/Walk.h). The card offers to end it. Optional."
+        },
         "lastFollowingAt": {
           "$ref": "#/$defs/gameTime",
           "description": "StorageUtil Float SNRom_LastFollowingAt: when the follower sweep last saw them following. Null if never."
+        },
+        "lastTogether": {
+          "$ref": "#/$defs/gameTime",
+          "description": "2.8: the game day of the last real moment between them (native/src/Together.h): they spoke to each other, shared a scene, or a moment was marked. Being nearby is not one. Null when none is kept. Optional."
         },
         "enrollment": {
           "type": "object",
@@ -361,6 +369,7 @@
           "description": "The authored character block, shown as chips on the roster row. When 'authored' is false these are StorageUtil's defaults, not anyone's judgement, and the page dims them.",
           "properties": {
             "authored": { "type": "boolean", "description": "StorageUtil Int SNRom_DispositionAuthored = 1." },
+            "child": { "type": "boolean", "description": "2.8: Actor.IsChild(subject). A child is never authored, so the page shows no traits for them. Optional." },
             "intimacy": {
               "enum": ["casual", "romantic", "guarded", "never"],
               "description": "StorageUtil Int SNRom_PhysMinTier (default 4), mapped by SNRom_Decorators.IntimacyRank: below 0 never, 5 or more guarded, 4 romantic, anything else casual. The stored number is a minimum tier and does not sort; send the word."

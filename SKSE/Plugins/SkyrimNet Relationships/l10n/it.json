@@ -26,6 +26,7 @@
   "act.notFollowing": "{0} non sta viaggiando con te.",
   "act.notMarried": "{0} non è sposato/a con te nel registro di Relationships.",
   "act.notNear": "{0} non è vicino a te.",
+  "act.notWalking": "{0} non sta passeggiando con te ora.",
   "act.replaceBlocks": "Tolti {0} blocchi bio a {1}. Il suo carattere è in riscrittura e i nuovi blocchi arrivano con la risposta.",
   "act.replaceLeft": "Ancora presenti, da togliere in SeverActions se non li vuoi: {0}.",
   "act.replaceNoBlocks": "Riscrittura del carattere di {0}. In questa partita i blocchi bio non sono gestiti, quindi non ne è stato sostituito nessuno.",
@@ -36,6 +37,7 @@
   "act.undo.done": "Annullato. {0} è a {1} punti, come se non fosse mai successo.",
   "act.undo.gone": "Quel cambiamento non è più nella storia di {0} come era mostrato. Riapri il pannello e riprova.",
   "act.undo.needsDll": "Per annullare un cambiamento serve la DLL di Relationships della stessa versione.",
+  "act.walkEnded": "La tua passeggiata con {0} è finita.",
   "act.write": "Scrivi",
   "action.adoptLegacyStore.confirm": "Questa partita prende l'archivio principale. Se un'altra partita lo possiede, ne riceverà uno proprio al prossimo caricamento.",
   "action.adoptLegacyStore.help": "Riporta questa partita all'archivio originale e lo rivendica. Annulla l'azione qui sopra.",
@@ -61,6 +63,8 @@
   "action.elsewhere.label": "Lascia il matrimonio al suo mod",
   "action.elsewhere.labelOff": "Lascia il matrimonio a Relationships",
   "action.elsewhere.needs": "Niente: funziona ovunque si trovi.",
+  "action.endWalk.help": "Cammina al tuo fianco.",
+  "action.endWalk.label": "Termina la passeggiata",
   "action.enrollActor.help": "Inizia un legame con chi stavi guardando quando hai aperto questo pannello, che ti segua o no. Il carattere viene scritto e la storia letta nei minuti successivi.",
   "action.enrollActor.label": "Iscrivi",
   "action.enrollActor.needs": "Era nel tuo mirino quando hai aperto il pannello.",
@@ -441,6 +445,7 @@
   "detail.joined.real": "{0} sul tuo orologio",
   "detail.joined.unknown": "Prima che si salvassero le date",
   "detail.lastFollowing": "Ti ha seguito l'ultima volta",
+  "detail.lastTogether": "Ultima volta insieme",
   "detail.marasRuns": "MARAS gestisce il matrimonio finché i suoi matrimoni non vengono importati. Importali da Riparazioni della partita e riavvia il gioco: Relationships gestirà allora il matrimonio e MARAS verrà messo da parte anche se resta installato. Rimuovere MARAS dopo è la chiusura pulita.",
   "detail.marriageElsewhere": "Lasciato al suo mod: Relationships non offre proposta, fidanzamento né nozze, e registra il matrimonio appena lo fa il gioco.",
   "detail.marriageSection": "Matrimonio",
@@ -866,6 +871,7 @@
   "trait.ardor.value": "{0} ({1} su 4)",
   "trait.basis.inferred": "supposto",
   "trait.basis.unknown": "sconosciuto",
+  "trait.child": "Un bambino. Il suo carattere verrà scritto da adulto.",
   "trait.drawnTo": "Attratto da",
   "trait.exclusivity": "Esclusività",
   "trait.exclusivity.value": "{0} ({1} su 100)",
@@ -945,5 +951,6 @@
   "tree.you": "Tu",
   "tree.youAnd": "Tu e {0}",
   "tree.zoomIn": "Ingrandisci",
-  "tree.zoomOut": "Riduci"
+  "tree.zoomOut": "Riduci",
+  "walk.hint": "{0} cammina al tuo fianco. Quando ne hai abbastanza, diglielo, o termina la passeggiata dalla sua scheda."
 }

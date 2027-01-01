@@ -1363,52 +1363,76 @@ namespace SNRom::WeddingPlan {
         return true;
     }
 
+    namespace {
+        // Where one comes out of a load door: the other side of it holds that,
+        // in its ExtraTeleport. The nearest to a_from within a_reach, in the
+        // cell or worldspace a_near is in.
+        struct WayOut {
+            RE::ObjectRefHandle door;   // on this side
+            RE::ObjectRefHandle other;  // and the one it leads to
+            RE::NiPoint3        spot;
+            RE::NiPoint3        facing;
+            float               away = 0.0f;
+        };
+        std::optional<WayOut> NearestWayOut(RE::TESObjectREFR* a_near, const RE::NiPoint3& a_from, float a_reach) {
+            std::optional<WayOut> out;
+            float                 best = a_reach;
+            const auto            look = [&](RE::TESObjectREFR* a_ref) {
+                auto* base = a_ref ? a_ref->GetBaseObject() : nullptr;
+                auto* here = base && base->Is(RE::FormType::Door) ? a_ref->extraList.GetByType<RE::ExtraTeleport>() : nullptr;
+                auto  other = here && here->teleportData ? here->teleportData->linkedDoor.get() : nullptr;
+                auto* back = other ? other->extraList.GetByType<RE::ExtraTeleport>() : nullptr;
+                if (back && back->teleportData) {
+                    const float distance = back->teleportData->position.GetDistance(a_from);
+                    if (distance < best) {
+                        best = distance;
+                        out = WayOut{ a_ref->CreateRefHandle(), other->CreateRefHandle(), back->teleportData->position,
+                                      back->teleportData->rotation, distance };
+                    }
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            };
+            if (auto* cell = a_near->GetParentCell(); cell && cell->IsInteriorCell()) {
+                cell->ForEachReference(look);
+            } else if (auto* tes = RE::TES::GetSingleton()) {
+                tes->ForEachReferenceInRange(a_near, std::max(a_reach, kBringFrom), look);
+            }
+            return out;
+        }
+    }
+
     bool BringBeside(RE::Actor* a_who, RE::TESObjectREFR* a_near) {
         if (!a_who || !a_near || a_who->IsDead()) {
             return false;
         }
-        // The other side of a load door holds where one comes out on this
-        // side: its ExtraTeleport. The nearest such door wins.
-        auto*            tes = RE::TES::GetSingleton();
-        RE::ObjectRefHandle door;
-        RE::NiPoint3     spot;
-        RE::NiPoint3     facing;
-        float            best = kBringFrom;
-        const auto       origin = a_near->GetPosition();
-        const auto       look = [&](RE::TESObjectREFR* a_ref) {
-            auto* base = a_ref ? a_ref->GetBaseObject() : nullptr;
-            auto* here = base && base->Is(RE::FormType::Door) ? a_ref->extraList.GetByType<RE::ExtraTeleport>() : nullptr;
-            auto  other = here && here->teleportData ? here->teleportData->linkedDoor.get() : nullptr;
-            auto* back = other ? other->extraList.GetByType<RE::ExtraTeleport>() : nullptr;
-            if (back && back->teleportData) {
-                const float distance = back->teleportData->position.GetDistance(origin);
-                if (distance < best) {
-                    best = distance;
-                    door = a_ref->CreateRefHandle();
-                    spot = back->teleportData->position;
-                    facing = back->teleportData->rotation;
-                }
-            }
-            return RE::BSContainer::ForEachResult::kContinue;
-        };
-        if (auto* cell = a_near->GetParentCell(); cell && cell->IsInteriorCell()) {
-            cell->ForEachReference([&](RE::TESObjectREFR* a_ref) { return look(a_ref); });
-        } else if (tes) {
-            tes->ForEachReferenceInRange(a_near, kBringFrom, look);
-        }
-        if (!door) {
+        const auto way = NearestWayOut(a_near, a_near->GetPosition(), kBringFrom);
+        if (!way) {
             SKSE::log::warn("Wedding: no door within {:.0f} of the wedding; {} is not brought", kBringFrom,
                             a_who->GetDisplayFullName());
             return false;
         }
-        SKSE::log::info("Wedding: {} brought to the door {:.0f} from the wedding", a_who->GetDisplayFullName(), best);
-        SKSE::GetTaskInterface()->AddTask([who = a_who->CreateRefHandle(), door, spot, facing]() {
+        SKSE::log::info("Wedding: {} brought to the door {:.0f} from the wedding", a_who->GetDisplayFullName(), way->away);
+        SKSE::GetTaskInterface()->AddTask([who = a_who->CreateRefHandle(), way = *way]() {
             auto actor = who.get();
-            auto at = door.get();
+            auto at = way.door.get();
             if (actor && at) {
-                PutAt(actor.get(), at.get(), spot, facing);
+                PutAt(actor.get(), at.get(), way.spot, way.facing);
             }
         });
+        return true;
+    }
+
+    bool BringAfter(RE::Actor* a_who, RE::Actor* a_player, const RE::NiPoint3& a_cameOut, float a_reach) {
+        if (!a_who || !a_player || a_who->IsDead() || !a_player->GetParentCell()) {
+            return false;
+        }
+        const auto way = NearestWayOut(a_player, a_cameOut, a_reach);
+        if (!way) {
+            return false;
+        }
+        // Into the player's own cell rather than the door's: a door out of
+        // doors is kept in its world's persistent cell.
+        PutAt(a_who, a_player, way->spot, way->facing);
         return true;
     }
 

@@ -12,10 +12,20 @@
 # decides it without asking; for anyone else the planner asks.
 customCategory: wedding
 name: WeddingSides
+# SkyrimNet 1.5 reads these (Actions v2). 1.4 passes over them and reads the
+# rest: customCategory, and the description before the reply, not after it.
+version: 2
+label: settle whose guests
+summary: "Which of the couple an invited guest comes for is settled in this exchange."
+category: relationships
+risk: normal
+minConfidence: 0
 description: |
   Whose guests those invited to the wedding are - which of the couple each one comes for - is agreed: as the one {{ player.name }} is marrying, or the planner hired for it.
 
   USE when it is said in this conversation whose guest someone already invited is. Name each one as they were said.
+
+  Settling it now is the whole of this action: that the wedding itself is still to come does not matter.
 
 questEditorId: SNRom_Quest
 scriptName: SNRom_Bridge
@@ -27,21 +37,29 @@ parameterMapping:
     description: you
   - type: dynamic
     name: asFor
+    slot: betrothed
+    kind: text
     description: "the name of the one {{ player.name }} is to marry, when you are not them yourself; empty if you are"
     optional: true
     default: ""
   - type: dynamic
     name: asTheirs
+    slot: their_guests
+    kind: text
     description: "the names of those who come as guests of the one {{ player.name }} is marrying, separated by commas; empty for none"
     optional: true
     default: ""
   - type: dynamic
     name: asYours
+    slot: player_guests
+    kind: text
     description: "the names of those who come as {{ player.name }}'s guests, separated by commas; empty for none"
     optional: true
     default: ""
   - type: dynamic
     name: asBoth
+    slot: guests_of_both
+    kind: text
     description: "the names of those who come for both of them, separated by commas; empty for none"
     optional: true
     default: ""
@@ -68,7 +86,8 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
 
-eventString: "{{ actor.name }} and {{ player.name }} settled whose guests are whose."
+# No eventString: it is written whether or not anything is recorded, so
+# SNRom_Bridge writes the event, once something is.
 isShortLived: true
 
 enabled: true

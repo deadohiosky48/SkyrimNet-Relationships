@@ -9,6 +9,13 @@
 
 customCategory: wedding
 name: WeddingPostpone
+# SkyrimNet 1.5 reads these (Actions v2). 1.4 passes over them and reads the
+# rest: customCategory, and the description before the reply, not after it.
+version: 2
+label: put off the wedding
+summary: "The wedding's day is put off, agreed by both now; the rest of the plan stands."
+category: relationships
+risk: medium
 description: |
   The wedding's day is put off, agreed in this conversation; the rest of the plan stands, and a new day can be set later.
 
@@ -24,6 +31,8 @@ parameterMapping:
     description: you
   - type: dynamic
     name: asFor
+    slot: betrothed
+    kind: text
     description: "the name of the one {{ player.name }} is to marry, when you are not them yourself; empty if you are"
     optional: true
     default: ""
@@ -54,7 +63,8 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
 
-eventString: "{{ actor.name }} and {{ player.name }} put off the wedding."
+# No eventString: it is written whether or not anything is recorded, so
+# SNRom_Bridge writes the event, once something is.
 isShortLived: false
 
 enabled: true

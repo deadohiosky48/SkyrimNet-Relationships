@@ -39,7 +39,13 @@ function loadPlaywright() {
 
 const results = [];
 let failures = 0;
+// PART=1/4 runs every fourth test, so four of these side by side run them all
+// in a quarter of the time. Each test opens its own page; each run has its own
+// browser and port.
+const [PART, PARTS] = (process.env.PART || "1/1").split("/").map(Number);
+let turn = 0;
 async function test(name, fn) {
+  if (turn++ % PARTS !== PART - 1) return;
   try {
     await fn();
     results.push(`PASS  ${name}`);
@@ -713,7 +719,7 @@ async function main() {
       const sabeth = mockData.states.bonds.find((b) => b.subject.name === "Sabeth Rimeholt");
       await openByName(t.page, "Sabeth Rimeholt");
       const text = await t.page.textContent(".detail");
-      for (const want of [sabeth.prose.why, sabeth.prose.limit, sabeth.prose.address, "1,999 points", "Joined", "Following you"]) {
+      for (const want of [sabeth.prose.why, sabeth.prose.limit, sabeth.prose.address, "1,999 points", "Joined", "Last time together", "Following you"]) {
         assert(text.indexOf(want) >= 0, `detail lacks "${want}"`);
       }
       const leaked = HIDDEN_WORDS.concat(["215", "State"]).filter((w) => text.indexOf(w) >= 0);
@@ -904,6 +910,23 @@ async function main() {
     await t.page.click("#crosshair-btn");
     assert(await t.page.textContent(".detail h2") === "Sabeth Rimeholt", "Show did not open their bond");
     await finish(t, "actions");
+  });
+
+  await test("a walk side by side: ended from the card, on any tab, and only theirs", async () => {
+    const t = await openPage(browser, base, VIEWPORTS[1], mockUrl(base, "states") + "&walk=Halvard%20Oakhallow");
+    await ready(t.page);
+    await openByName(t.page, "Sabeth Rimeholt");
+    assert(!(await t.page.$('button[data-op="EndWalk"]')), "the walk's end is offered on someone else's card");
+    await openByName(t.page, "Halvard Oakhallow");
+    assert(await t.page.isVisible('button[data-op="EndWalk"]'), "no way to end the walk on the card");
+    await cardTab(t.page, "actions");
+    assert((await t.page.$$('button[data-op="EndWalk"]')).length === 1 && await t.page.isVisible('button[data-op="EndWalk"]'),
+      "the walk's end is not there once on the Actions tab");
+    await shot(t.page, "walk-strip.png");
+    await t.page.click('button[data-op="EndWalk"]');
+    await waitToast(t.page, "Your walk with Halvard Oakhallow is over");
+    await t.page.waitForFunction(() => !document.querySelector('button[data-op="EndWalk"]'));
+    await finish(t, "walk");
   });
 
   await test("enroll: the crosshair target joins the roster from the dashboard", async () => {

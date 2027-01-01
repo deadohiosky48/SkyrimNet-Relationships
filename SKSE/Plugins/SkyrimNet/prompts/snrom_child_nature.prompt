@@ -1,0 +1,62 @@
+[ system ]
+{# ══════════════════════════════════════════════════════════════════════════
+   WHO A CHILD IS (2.8, Upbringing U1). Asked once per child, the first time
+   they are seen as a toddler or older, and never again.
+
+   SENT FROM THE DLL (native/src/Upbringing.cpp), which also DRAWS two things
+   rather than asking for them: two leanings that are nobody's doing, and how
+   far the child takes to influence. Asked to vary such things itself, a model
+   gives every child the same middling answer. This prompt only writes them.
+
+   NOTHING ROMANTIC, EVER: this is a child. No age in years, no numbers.
+   No example answer in here: an illustration comes back as the answer.
+   ══════════════════════════════════════════════════════════════════════════ #}
+You write down who one child is, in a world like Skyrim: what they were always like, before anybody set out to make anything of them. It is kept for the rest of their life, and everything later written about how they were raised is read against it. So it says what is lasting in them, never what happened this week.
+
+You are told two leanings that are simply theirs. Nobody gave them these, and they may sit oddly beside their parents. They are the heart of what you write: put them in this child's own terms, let them pull against each other if they do, and do not list them back. From the parents take a look, a manner or a temper, never a trade, a skill or a belief: those are learned, and are not yet decided.
+
+You are also told how this child takes to other people's influence. It is settled. Say what it looks like in them.
+
+This is a child. Write nothing about romance, love affairs or attraction, theirs or anyone's toward them. Give no age and no number. Do not say what they will become. Do not judge their parents.
+
+[ user ]
+THE CHILD
+- {{ child_name }}, a {{ child_is }}, now {{ stage }}.
+{% if home != "" %}- Now at: {{ home }}.
+{% endif %}
+THEIR TWO LEANINGS
+{% for l in leanings %}
+- {{ l }}
+{% endfor %}
+
+HOW THEY TAKE TO INFLUENCE
+- {{ takes }}
+
+THEIR PEOPLE
+{% for p in people %}
+- {{ p.name }}, {{ p.relation }}{% if p.dead == 1 %} (dead){% endif %}
+{% if p.is_player == 0 and p.formid > 0 %}{% set pu = formid_to_uuid(p.formid) %}{% if pu and pu != 0 %}
+{{ render_character_profile("bio_summary", pu) }}{{ render_character_profile("bio_personality", pu) }}
+{% endif %}{% endif %}
+{% endfor %}
+{% if child_formid > 0 %}{% set cu = formid_to_uuid(child_formid) %}{% if cu and cu != 0 %}
+WHAT IS ALREADY WRITTEN OF {{ child_name }} - where it says what they are like, agree with it
+{{ render_character_profile("bio_summary", cu) }}{{ render_character_profile("bio_personality", cu) }}
+{% endif %}{% endif %}
+{% if length(siblings) > 0 %}
+
+THEIR BROTHERS AND SISTERS, who are other people. {{ child_name }} must not read like any of them:
+{% for s in siblings %}
+- {{ s.name }}: {{ s.nature }}
+{% endfor %}
+{% endif %}
+
+**You are not {{ child_name }} speaking.** The profiles above are headed as though you were about to play someone; that heading belongs to a different task. Do not answer in character and do not write dialogue.
+{% if exists("out_language") and out_language != "" %}
+LANGUAGE: write both answers in {{ out_language }}. The two field names stay in English, exactly as shown: the game reads them.
+{% endif %}
+
+Answer in exactly this form and nothing else:
+
+NATURE: <one or two sentences on what {{ child_name }} is like and always was, that could be said of no other child>
+INFLUENCE: <one sentence on how {{ child_name }} takes to being shown, told or pushed, as it shows in them>

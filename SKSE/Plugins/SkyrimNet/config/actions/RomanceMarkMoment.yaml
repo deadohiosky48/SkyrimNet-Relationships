@@ -20,12 +20,21 @@
 
 customCategory: romance
 name: RomanceMarkMoment
+# SkyrimNet 1.5 reads these (Actions v2). 1.4 passes over them and reads the
+# rest: customCategory, and the description before the reply, not after it.
+version: 2
+label: take it to heart
+summary: "Something in this exchange truly changed how you feel about {{ player.name }}, warmer or colder."
+category: relationships
+risk: normal
 description: |
   Record that something in this exchange genuinely changed how you feel about {{ player.name }} - warmer or colder.
 
-  USE WHEN the moment had real weight: they trusted you with something, stood by you, spoke to you with unexpected kindness or unexpected contempt, kept a promise, broke one, or behaved in a way that told you something true about them.
+  USE WHEN the moment had real weight: they trusted you with something, stood by you, spoke to you with unexpected kindness or unexpected contempt, kept a promise, broke one, or behaved in a way that told you something true about them. It happens inside you: a reply that shows it landed is enough.
 
   DO NOT USE for ordinary pleasant conversation. Most exchanges should move nothing at all, and choosing not to use this action is the normal outcome. Reserve it for moments you would still be thinking about tomorrow.
+
+  ONE MOMENT COUNTS ONCE. If recent history already shows your feelings toward {{ player.name }} shifting over this same thing, it has been recorded. Answering it again, or still feeling it, is not a second moment: use this again only for something new that has happened since.
 
   Negative magnitudes are as available as positive ones and you should use them without hesitation when warranted. A relationship that only ever improves is not a relationship.
 
@@ -41,9 +50,23 @@ parameterMapping:
     description: you, the one whose feelings moved
   - type: dynamic
     name: aiMagnitude
+    slot: weight
+    kind: choice
+    infer: true
+    choices:
+      "65": "It changed things between you, for the better."
+      "45": "Real vulnerability, or a danger shared: much warmer."
+      "25": "You were truly touched: warmer."
+      "10": "A kindness you will remember: a little warmer."
+      "-10": "It sat badly with you: a little colder."
+      "-25": "A genuine slight, or a disappointment: colder."
+      "-45": "Contempt, or a promise broken: much colder."
+      "-65": "Betrayal or cruelty: it changed things between you, for the worse."
     description: "how much this moved you, signed, written as digits only - 35 or -20, never a word, a range or a unit. 5-15 for a warm or cool exchange; 20-40 for real vulnerability, a shared risk, or a genuine slight; 50-75 only for something that changed things between you. Negative for betrayal, cruelty, or a promise broken."
   - type: dynamic
     name: asReason
+    slot: reason
+    kind: text
     description: "REQUIRED - never leave this out. One specific sentence naming what actually happened, in your own voice. This is read by the player."
   # optional/default IS THE FIX, NOT THE WORD "optional" IN THE DESCRIPTION.
   # The description is advice to the model; this is the contract with the
@@ -56,6 +79,8 @@ parameterMapping:
   # the default lands on the path that was always intended.
   - type: dynamic
     name: asActivity
+    slot: activity
+    kind: text
     description: "always an empty string. Include the key and leave it empty."
     optional: true
     default: ""
@@ -80,6 +105,8 @@ parameterMapping:
   # exactly as before. Nothing regresses if it is never sent.
   - type: dynamic
     name: asMagnitude
+    slot: weight_again
+    kind: text
     description: "the same number as aiMagnitude again, digits only - 35 or -20. Always include it. It is a safety copy: if the numeric field is damaged in transit this one is used instead, and the moment is kept rather than lost."
     optional: true
     default: ""

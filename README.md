@@ -8,12 +8,11 @@ Everyone you get close to forms their own opinion of you — and it changes.
 
 ---
 
-> ### 2.7: a marriage can end, too
+> ### 2.8: go for a walk with someone
 >
-> Separate, make up, or ask a jarl or a priest for a divorce, and be told no.
-> It needs SkyrimNet **1.4 or newer**: update SkyrimNet first. Using MARAS?
-> Read **Moving from MARAS** below before you play: your marriages come with
-> you.
+> Ask, and they stroll along beside you instead of trailing behind. It works on
+> SkyrimNet **1.4 and 1.5**. Using MARAS? Read **Moving from MARAS** below
+> before you play: your marriages come with you.
 
 ---
 
@@ -89,6 +88,13 @@ get a notice — never in the middle of a fight, an OStim or SexLab scene, or a
 pause; it waits until you can see it. The person themselves notices the shift
 privately, as a thought of their own. Nobody nearby hears a narrator announce it.
 
+**Walks with you.** Ask anyone you're on decent terms with, follower or not, or
+one of your children, and if they say yes they walk at your side. They look over
+while you talk and turn to face you when you both stop. The walk ends when
+either of you says so, or from **End the walk** on their card. It also ends by
+itself if a fight breaks out, you mount up, or the two of you are parted. Time
+spent walking counts as time together, but earns no points.
+
 **Keeps the record.** Every bond remembers what moved it and why, in that
 person's own words, saved with your game so an older save has an older history.
 
@@ -101,7 +107,9 @@ Watching you mistreat someone else counts too, judged by how the person watching
 took it. What breaks a bond outright is a **betrayal** - breaking what the
 relationship itself rested on, as that person understood it - and it is checked
 a second time before it costs anything. Even then it lands at Resentful, never
-straight at Enemy: Enemy is reached by mistreatment that goes on. A romance ends
+straight at Enemy: Enemy is reached by mistreatment that goes on. What you do
+with other people costs only what it means to them: nothing to someone who
+truly doesn't mind sharing you, though lying to them about it is another matter. A romance ends
 when the bond falls below zero; a marriage stays a marriage, and they say so.
 Trust comes back at half the pace it went. Someone back at zero after being
 close reads **Estranged**, not Stranger. Nobody turns hostile or leaves your
@@ -341,7 +349,7 @@ fires, modifier or not. Pick keys nothing else in your load order uses.
 
 | | |
 |---|---|
-| [SkyrimNet](https://github.com/MinLL/SkyrimNet-GamePlugin) | required — **1.4 or newer**. Checked through 1.4.2 |
+| [SkyrimNet](https://github.com/MinLL/SkyrimNet-GamePlugin) | required — **1.4 or newer**, 1.5 included. Checked through 1.5.1 |
 | SKSE64 | required |
 | [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444) | required — for the included SkyrimNetRelationships.dll |
 | PapyrusUtil SE | required — StorageUtil, JsonUtil, MiscUtil |
@@ -365,7 +373,7 @@ inert; nothing errors and no prompt breaks.
 | Body Language | your looks as an input to attraction: each person judges your body's description against their own tastes. See **Attraction Source** in the settings |
 | OStimNet, or Baka's kiss animations through SkyrimNet | the wedding kiss played, and painted |
 | OStim NG or SexLab | tier notices wait until a scene is over |
-| [SkyrimNet-Kinship](https://github.com/deadohiosky48/SkyrimNet-Kinship) | your own children are barred from the romantic and sexual ladders, and appear in the family and the calendar |
+| [SkyrimNet-Kinship](https://github.com/deadohiosky48/SkyrimNet-Kinship) | your own children are barred from the romantic and sexual ladders, and appear in the family and the calendar. A child Kinship gives an adult body keeps their bond and history with you |
 | MARAS | only to bring its marriages over — see *Moving from MARAS* |
 | Romantasy | only to bring 1.x bonds over — see *Upgrading from 1.x* |
 
@@ -396,6 +404,24 @@ Installing by hand: copy `00 Core` and one of `10 Plugin as ESL` or
 `11 Plugin as ESP` over your `Data` folder.
 
 Settings appear in SkyrimNet's plugin panel under **SkyrimNet Relationships**.
+
+## Upgrading from 2.7.0
+
+Install over 2.7.0 with Replace, DLL included, restart the game and load your
+save: bonds, histories, marriages and characters carry over. There is nothing to
+add to your `settings.yaml`.
+
+- **Some people may feel differently about sharing you.** Where nothing in
+  someone's bio says how much they need to be the only one, it was nearly always
+  written as the usual arrangement. It now varies from person to person. Anyone
+  still a Stranger to you is looked at again once; nobody you've grown close to
+  is touched.
+- **Number settings can be put back.** Some, such as the daily conversation cap,
+  stopped at 100 once touched. They now have their proper range, so set yours
+  again if it was stuck.
+- **Children have no romantic traits.** Any written for a child on your roster are
+  cleared, and their bond is kept. Their character is written once they are
+  grown.
 
 ## Upgrading from 2.6.1
 
@@ -728,7 +754,8 @@ entries work, since this mod leans on them harder than on anything else.
 disposition drift, the consent prompt and the dashboard are all built and
 confirmed in live play across more than a hundred characters. Marriage and
 weddings came in 2.5, and are confirmed in play from the proposal to the
-reception. Separation and divorce are new in 2.7.
+reception. Separation and divorce came in 2.7. Walking side by side is new in
+2.8.
 
 Known limitations, honestly:
 
@@ -790,8 +817,8 @@ means and which pace would match it.
 Library are installed for your game version, and that the DLL is in
 `Data\SKSE\Plugins\`.
 
-**"SkyrimNet is not loading Relationships' content."** 2.7 needs SkyrimNet 1.4
-or newer. On a supported version, reinstalling this mod is the usual fix.
+**"SkyrimNet is not loading Relationships' content."** Relationships needs
+SkyrimNet 1.4 or newer. On a supported version, reinstalling this mod is the usual fix.
 
 **They won't hear my petition again.** A jarl or priest who refused you, or put
 you off, has set a wait, and it holds whoever you ask next. The notice says how

@@ -186,6 +186,11 @@ namespace SNRom::WeddingPlan {
     // out had they walked from elsewhere. False when no door is near; then
     // they are not moved. Main thread or a VM thread; the move is queued.
     bool BringBeside(RE::Actor* a_who, RE::TESObjectREFR* a_near);
+    // Walk.cpp: a_who through the load door the player has just come out of at
+    // a_cameOut, to where one comes out of it. False when no door leads out
+    // within a_reach of there: the player came some other way. At once; main
+    // thread.
+    bool BringAfter(RE::Actor* a_who, RE::Actor* a_player, const RE::NiPoint3& a_cameOut, float a_reach);
     // a_who into the room behind the nearest door that leads out to a_mark
     // (out of doors, its cell not loaded), to walk out to it. False when no
     // such door is near. Main thread.

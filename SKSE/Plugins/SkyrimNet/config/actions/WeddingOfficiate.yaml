@@ -9,10 +9,19 @@
 
 customCategory: wedding
 name: WeddingOfficiate
+# SkyrimNet 1.5 reads these (Actions v2). 1.4 passes over them and reads the
+# rest: customCategory, and the description before the reply, not after it.
+version: 2
+label: agree to officiate
+summary: "As priest or jarl, agree to marry {{ player.name }} at their planned wedding."
+category: relationships
+risk: normal
 description: |
   As a priest, priestess or jarl, you agree to marry {{ player.name }} and the one they are engaged to, at their wedding, on the day they are planning.
 
   USE when they have asked you to marry them at their wedding, and you are willing. For marrying them here and now, unplanned, that is MarriageBless instead. You may refuse, as yourself.
+
+  Settling it now is the whole of this action: that the wedding itself is still to come does not matter.
 
 questEditorId: SNRom_Quest
 scriptName: SNRom_Bridge
@@ -24,6 +33,8 @@ parameterMapping:
     description: you, who will marry them
   - type: dynamic
     name: asFor
+    slot: betrothed
+    kind: text
     description: "the name of the one {{ player.name }} is to marry, when you are not them yourself; empty if you are"
     optional: true
     default: ""
@@ -50,7 +61,8 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
 
-eventString: "{{ actor.name }} agreed to marry {{ player.name }} at their wedding."
+# No eventString: it is written whether or not anything is recorded, so
+# SNRom_Bridge writes the event, once something is.
 isShortLived: false
 
 enabled: true
